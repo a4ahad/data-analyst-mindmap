@@ -1,1814 +1,579 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Data Analyst Knowledge Graph — Obsidian Study Hub</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- D3.js -->
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: {
-              bg: '#0c0d12',
-              panel: '#13151c',
-              card: '#1a1d27',
-              border: '#262a38',
-              text: '#e4e6ee',
-              muted: '#8d93a6',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Data Analyst & Scientist Knowledge Graph + Interview Prep</title>
   <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182135;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: #273249;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
     * { box-sizing: border-box; }
-    body {
-      background-color: #0c0d12;
-      color: #e4e6ee;
-      font-family: 'Inter', sans-serif;
-      overflow: hidden;
+    html, body {
       margin: 0;
       padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
     }
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100dvh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    input, select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+    input { min-width: 170px; flex: 1 1 180px; max-width: 300px; }
+    button { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 600; }
+    button.done { background: #065f46; border-color: #10b981; color: #ecfdf5; }
 
-    /* Only prevent text selection on the SVG graph canvas itself */
-    #graph-svg {
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
+    .workspace {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      height: 100%;
+      overflow: hidden;
     }
-
-    /* CRITICAL FIX: Force full text selection & copying inside the side panel & modals */
-    #detail-panel,
-    #detail-panel *,
-    #quiz-modal,
-    #quiz-modal * {
-      user-select: text !important;
-      -webkit-user-select: text !important;
-      -moz-user-select: text !important;
-      -ms-user-select: text !important;
+    #graph-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 25%, #131d31 0%, var(--bg) 70%);
     }
-    #detail-panel p,
-    #detail-panel code,
-    #detail-panel pre,
-    #detail-panel h2,
-    #detail-panel span,
-    #detail-panel textarea {
-      cursor: text;
-    }
-    #detail-panel button,
-    #detail-panel a,
-    #quiz-modal button {
-      cursor: pointer;
-    }
-
-    /* Highlighted text selection color */
-    ::selection {
-      background: rgba(167, 139, 250, 0.35);
-      color: #ffffff;
-    }
-
-    /* Subtle Obsidian Dot-Grid */
-    .graph-bg {
-      background-color: #0c0d12;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
-      background-size: 28px 28px;
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #13151c; }
-    ::-webkit-scrollbar-thumb { background: #2e3345; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #434a62; }
-
-    /* SVG Transitions */
-    .link {
-      fill: none;
-      transition: stroke-opacity 0.25s ease, stroke-width 0.25s ease;
-    }
-    .node circle {
-      transition: r 0.2s ease, opacity 0.25s ease, stroke-width 0.2s ease;
-      cursor: pointer;
-    }
-    .node text {
+    svg#graph { width: 100%; height: 100%; display: block; touch-action: none; }
+    .edge { stroke: #334155; stroke-width: 1.6; opacity: 0.75; }
+    .edge.active { stroke: var(--accent); stroke-width: 2.6; opacity: 1; }
+    .node-g { cursor: pointer; }
+    .node-circle { stroke: #0f172a; stroke-width: 2.2; }
+    .node-g.selected .node-circle { stroke: #ffffff; stroke-width: 3.4; }
+    .node-label {
+      fill: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
       pointer-events: none;
-      transition: opacity 0.25s ease, fill 0.25s ease;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92), 0 0 12px rgba(0, 0, 0, 0.9);
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: #0b0f17;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
     }
 
-    .glass-panel {
-      background: rgba(19, 21, 28, 0.9);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow: hidden;
     }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      border: 0;
+      border-radius: 0;
+      padding: 11px;
+      font-weight: 600;
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .tab.active {
+      color: var(--text);
+      background: var(--panel-2);
+      border-bottom: 2px solid var(--accent);
+    }
+    .pane {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      display: none;
+    }
+    .pane.active { display: block; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--accent);
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    h2 { margin: 0 0 8px; font-size: 16px; }
+    p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--text); }
+    .muted { color: var(--muted); font-size: 12px; }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: #bae6fd;
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      user-select: all;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .tag-btn { font-size: 11.5px; padding: 5px 8px; }
+    .answer-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .good { color: var(--accent-2); font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+    .bad { color: var(--danger); font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Side Drawer slide animation (responsive bottom sheet on mobile, right drawer on desktop) */
-    #detail-panel {
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @media (min-width: 640px) {
-      #detail-panel.closed { transform: translateX(100%); }
-    }
-    @media (max-width: 639px) {
-      #detail-panel {
-        top: auto;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 82vh;
-        width: 100%;
-        border-left: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 1.25rem 1.25rem 0 0;
-      }
-      #detail-panel.closed { transform: translateY(105%); }
-    }
-
-    .pill-active {
-      box-shadow: 0 0 14px -2px currentColor;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Mastered node pulse ring */
-    @keyframes masteredPulse {
-      0%, 100% { opacity: 0.75; }
-      50% { opacity: 1; }
-    }
-    .mastered-ring {
-      animation: masteredPulse 2.8s ease-in-out infinite;
+    @media (max-width: 860px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100dvh; }
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 52dvh auto; }
+      .sidebar { border-left: 0; border-top: 1px solid var(--border); max-height: none; }
     }
   </style>
 </head>
-<body class="h-screen w-screen overflow-hidden relative graph-bg">
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">Analytics Graph &amp; Prep</div>
+      <span class="pill" id="xp-pill">XP: 0</span>
+      <span class="pill" id="prep-pill">Drills: 0/0</span>
+      <input id="search-input" type="search" placeholder="Search nodes or interview drills..." />
+      <select id="domain-filter">
+        <option value="all">All Domains</option>
+        <option value="SQL">SQL</option>
+        <option value="Python & ML">Python &amp; ML</option>
+        <option value="Stats & A/B">Stats &amp; A/B</option>
+        <option value="Product Sense">Product Sense</option>
+        <option value="Behavioral">Behavioral</option>
+      </select>
+      <button id="reset-view-btn" type="button">Reset View</button>
+    </header>
 
-  <!-- Main SVG Canvas -->
-  <svg id="graph-svg" class="w-full h-full block cursor-grab active:cursor-grabbing"></svg>
-
-  <!-- Top Controls Overlay -->
-  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2.5 sm:p-4 flex flex-col gap-2">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <!-- Brand + Mastery Pill -->
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2.5 shadow-xl">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-violet-500/20 shrink-0">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3" />
-              <circle cx="4" cy="6" r="2" />
-              <circle cx="20" cy="6" r="2" />
-              <circle cx="4" cy="18" r="2" />
-              <circle cx="20" cy="18" r="2" />
-              <path d="M9.5 10.5L5.7 7.3M14.5 10.5l3.8-3.2M9.5 13.5l-3.8 3.2M14.5 13.5l3.8 3.2" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-sm font-bold tracking-tight text-white leading-tight">Data Analyst Graph</h1>
-            <div class="flex items-center gap-2 text-[11px] text-obsidian-muted leading-tight">
-              <span id="node-count">0 terms</span>
-              <span>•</span>
-              <span id="xp-badge" class="text-amber-300 font-semibold">Lvl 1 • 0 XP</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Overall Progress Bar Pill (Desktop) -->
-        <div class="hidden xl:flex glass-panel rounded-2xl px-3.5 py-2 items-center gap-2.5 shadow-xl">
-          <div class="w-24 h-2 bg-white/10 rounded-full overflow-hidden">
-            <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
-          </div>
-          <span id="overall-progress-text" class="text-[11px] font-semibold text-emerald-300 whitespace-nowrap">0% Mastered</span>
-        </div>
+    <div class="workspace">
+      <div id="graph-wrap">
+        <svg id="graph" viewBox="0 0 960 620" role="img" aria-label="Data Analyst and Data Scientist Knowledge Graph">
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+        </svg>
       </div>
 
-      <!-- Search + Gamified Action Buttons -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto flex-1 justify-end max-w-3xl">
-        <!-- Search Input -->
-        <div class="relative flex-1 min-w-[160px] max-w-xs">
-          <svg class="w-3.5 h-3.5 text-obsidian-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <input
-            id="search-input"
-            type="text"
-            placeholder="Search (Enter to jump)..."
-            class="glass-panel w-full rounded-xl pl-8 pr-7 py-1.5 sm:py-2 text-xs text-white placeholder-obsidian-muted focus:outline-none focus:ring-2 focus:ring-violet-500/60 transition"
-          />
-          <button id="clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-obsidian-muted hover:text-white p-0.5" title="Clear search">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
+      <aside class="sidebar">
+        <div class="tabs">
+          <button class="tab active" data-tab="node-pane" type="button">Node Notes</button>
+          <button class="tab" data-tab="prep-pane" type="button">Interview Prep</button>
         </div>
 
-        <!-- Quiz Mode Button -->
-        <button id="open-quiz-btn" class="glass-panel px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 border-cyan-500/30 flex items-center gap-1.5 transition active:scale-95">
-          <span>Quiz / Flashcards</span>
-        </button>
+        <section id="node-pane" class="pane active">
+          <div id="node-detail"></div>
+        </section>
 
-        <!-- Surprise Me Button -->
-        <button id="surprise-btn" class="glass-panel px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold text-amber-300 hover:bg-amber-500/20 border-amber-500/30 flex items-center gap-1.5 transition active:scale-95" title="Jump to a random unmastered term">
-          <span>Surprise Me</span>
-        </button>
-
-        <!-- Difficulty Filters -->
-        <div class="glass-panel rounded-xl p-0.5 flex items-center gap-0.5 shadow-lg" id="difficulty-filters">
-          <button data-level="All" class="diff-btn px-2 py-1 rounded-lg text-[11px] font-medium bg-violet-500/20 text-violet-300 border border-violet-500/40 transition">All</button>
-          <button data-level="Beginner" class="diff-btn px-2 py-1 rounded-lg text-[11px] font-medium text-obsidian-muted hover:text-emerald-300 transition">Beg</button>
-          <button data-level="Intermediate" class="diff-btn px-2 py-1 rounded-lg text-[11px] font-medium text-obsidian-muted hover:text-amber-300 transition">Int</button>
-          <button data-level="Advanced" class="diff-btn px-2 py-1 rounded-lg text-[11px] font-medium text-obsidian-muted hover:text-rose-300 transition">Adv</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Category Filter Pills (with Mastery %) -->
-    <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-1">
-      <!-- Populated dynamically -->
-    </div>
-  </header>
-
-  <!-- Bottom Left Controls: Zoom, Guided Path, Reset -->
-  <div class="fixed bottom-4 left-4 z-20 flex flex-col gap-2">
-    <div class="glass-panel rounded-2xl p-1.5 flex flex-col gap-1 shadow-xl">
-      <button id="zoom-in" class="p-2 rounded-xl text-obsidian-text hover:bg-white/10 active:scale-95 transition" title="Zoom In">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
-      <button id="zoom-out" class="p-2 rounded-xl text-obsidian-text hover:bg-white/10 active:scale-95 transition" title="Zoom Out">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
-      </button>
-      <div class="h-px bg-white/10 mx-1"></div>
-      <button id="reset-view" class="p-2 rounded-xl text-obsidian-text hover:bg-white/10 active:scale-95 transition" title="Reset View">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
+        <section id="prep-pane" class="pane">
+          <div class="row" style="margin-top:0;margin-bottom:10px;">
+            <select id="prep-role">
+              <option value="all">All Roles</option>
+              <option value="analyst">Data Analyst</option>
+              <option value="scientist">Data Scientist</option>
+            </select>
+            <select id="prep-topic">
+              <option value="all">All Topics</option>
+              <option value="SQL">SQL</option>
+              <option value="Stats & A/B">Stats &amp; A/B</option>
+              <option value="Python & ML">Python &amp; ML</option>
+              <option value="Product Sense">Product Sense</option>
+              <option value="Behavioral">Behavioral</option>
+            </select>
+            <button id="prep-random-btn" class="primary" type="button">Random</button>
+          </div>
+          <div id="prep-detail"></div>
+        </section>
+      </aside>
     </div>
   </div>
 
-  <!-- Bottom Center: Guided Study Path Bar -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 hidden sm:flex items-center gap-2 glass-panel px-3 py-1.5 rounded-full text-[11px] text-obsidian-muted shadow-lg">
-    <button id="guide-prev" class="px-2 py-0.5 rounded-full hover:bg-white/10 text-obsidian-text transition">← Prev</button>
-    <span class="text-white/20">|</span>
-    <span id="guide-status" class="font-medium text-violet-300">Guided Study Path</span>
-    <span class="text-white/20">|</span>
-    <button id="guide-next" class="px-2 py-0.5 rounded-full hover:bg-white/10 text-obsidian-text transition">Next →</button>
-  </div>
-
-  <!-- Side Detail Drawer (100% Selectable & Copyable) -->
-  <aside id="detail-panel" class="closed fixed top-0 right-0 bottom-0 w-full sm:w-[420px] md:w-[450px] z-30 glass-panel border-l border-white/10 shadow-2xl flex flex-col">
-    <!-- Mobile Drag Handle Visual -->
-    <div class="sm:hidden flex justify-center pt-2.5 pb-1">
-      <div class="w-10 h-1 rounded-full bg-white/20"></div>
-    </div>
-
-    <!-- Drawer Header -->
-    <div class="p-4 sm:p-5 pb-3.5 border-b border-white/10 flex flex-col gap-3">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-            <span id="detail-category" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"></span>
-            <span id="detail-difficulty" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"></span>
-          </div>
-          <h2 id="detail-title" class="text-xl font-bold text-white leading-snug break-words">Select a concept</h2>
-        </div>
-        <button id="close-panel" class="p-2 rounded-xl text-obsidian-muted hover:text-white hover:bg-white/10 transition shrink-0" title="Close panel">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <!-- Quick Utility Bar: Mastery + Copy Full Note + Google Research -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="toggle-mastered-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5">
-          <span id="mastered-icon">○</span>
-          <span id="mastered-text">Mark as Mastered (+25 XP)</span>
-        </button>
-        <button id="copy-full-note" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-obsidian-text transition" title="Copy entire note">
-          Copy Full Note
-        </button>
-        <a id="research-google" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-300 transition flex items-center gap-1">
-          <span>Google</span>
-          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-        </a>
-      </div>
-    </div>
-
-    <!-- Drawer Scrollable Body -->
-    <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
-      <!-- Plain-English Explanation -->
-      <section>
-        <div class="flex items-center justify-between mb-1.5">
-          <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted">Plain-English Explanation</h3>
-          <button id="copy-def" class="text-[11px] text-violet-400 hover:text-violet-300 font-medium transition">Copy Definition</button>
-        </div>
-        <p id="detail-desc" class="text-sm text-obsidian-text leading-relaxed bg-white/[0.03] border border-white/[0.06] rounded-xl p-3"></p>
-      </section>
-
-      <!-- Why It Matters -->
-      <section class="bg-cyan-500/10 border border-cyan-500/25 rounded-xl p-3.5">
-        <h3 class="text-[11px] uppercase tracking-wider font-semibold text-cyan-300 mb-1">Why It Matters (Real World)</h3>
-        <p id="detail-why" class="text-xs sm:text-sm text-cyan-50/90 leading-relaxed"></p>
-      </section>
-
-      <!-- Concrete Example / Code Snippet -->
-      <section>
-        <div class="flex items-center justify-between mb-1.5">
-          <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted">Concrete Example / Code</h3>
-          <button id="copy-example" class="text-[11px] text-violet-400 hover:text-violet-300 font-medium transition">Copy Example</button>
-        </div>
-        <div class="bg-[#08090d] border border-white/10 rounded-xl p-3.5 overflow-x-auto">
-          <pre><code id="detail-example" class="text-xs text-emerald-200 leading-relaxed whitespace-pre-wrap break-words font-mono"></code></pre>
-        </div>
-      </section>
-
-      <!-- Memory Tip -->
-      <section class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-3.5">
-        <h3 class="text-[11px] uppercase tracking-wider font-semibold text-amber-300 mb-1">Memory Tip / Mnemonic</h3>
-        <p id="detail-tip" class="text-xs sm:text-sm text-amber-50/90 leading-relaxed"></p>
-      </section>
-
-      <!-- Common Mistake / Interview Watchout -->
-      <section class="bg-rose-500/10 border border-rose-500/25 rounded-xl p-3.5">
-        <h3 class="text-[11px] uppercase tracking-wider font-semibold text-rose-300 mb-1">Common Mistake / Interview Watchout</h3>
-        <p id="detail-mistake" class="text-xs sm:text-sm text-rose-50/90 leading-relaxed"></p>
-      </section>
-
-      <!-- Personal Notes / Scratchpad (Auto-saved to localStorage) -->
-      <section>
-        <div class="flex items-center justify-between mb-1.5">
-          <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted">My Personal Notes (Auto-Saved)</h3>
-          <span id="note-saved-status" class="text-[10px] text-emerald-400 opacity-0 transition-opacity">Saved ✓</span>
-        </div>
-        <textarea
-          id="personal-note"
-          rows="3"
-          placeholder="Write your doubts, links, or reminders for this term..."
-          class="w-full bg-[#0b0c12] border border-white/10 rounded-xl p-3 text-xs sm:text-sm text-white placeholder-obsidian-muted focus:outline-none focus:ring-2 focus:ring-violet-500/60 resize-y"
-        ></textarea>
-      </section>
-
-      <!-- Connected / Related Terms -->
-      <section class="pb-2">
-        <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted mb-2">Connected Terms</h3>
-        <div id="detail-related" class="flex flex-wrap gap-1.5"></div>
-      </section>
-    </div>
-  </aside>
-
-  <!-- Interactive Quiz & Flashcard Modal -->
-  <div id="quiz-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-2xl border border-white/15 w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <!-- Quiz Header -->
-      <div class="p-4 border-b border-white/10 flex items-center justify-between">
-        <div>
-          <h2 class="text-base font-bold text-white">Active Recall Quiz</h2>
-          <p class="text-[11px] text-obsidian-muted">
-            Score: <span id="quiz-score" class="text-emerald-300 font-semibold">0</span> •
-            Streak: <span id="quiz-streak" class="text-amber-300 font-semibold">0</span>
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <select id="quiz-category" class="bg-[#0b0c12] border border-white/15 rounded-lg px-2 py-1 text-xs text-white focus:outline-none">
-            <option value="All">All Topics</option>
-            <option value="SQL">SQL</option>
-            <option value="Statistics">Statistics</option>
-            <option value="Business">Business Terms</option>
-            <option value="Data">Data Fundamentals</option>
-            <option value="Python">Python</option>
-            <option value="R">R Language</option>
-            <option value="Viz">Data Visualization</option>
-          </select>
-          <button id="close-quiz-btn" class="p-1.5 rounded-lg text-obsidian-muted hover:text-white hover:bg-white/10 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Mode Toggle -->
-      <div class="px-4 pt-3 flex items-center gap-2">
-        <button id="mode-mcq" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40">Multiple Choice</button>
-        <button id="mode-flash" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white/5 text-obsidian-muted border border-white/10 hover:text-white">Flip Flashcard</button>
-      </div>
-
-      <!-- Quiz Body -->
-      <div class="p-4 overflow-y-auto flex-1">
-        <div class="bg-[#0c0d13] border border-white/10 rounded-xl p-4 mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <span id="quiz-q-tag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-white"></span>
-            <span id="quiz-q-diff" class="text-[11px] text-obsidian-muted"></span>
-          </div>
-          <p id="quiz-question" class="text-sm sm:text-base text-white font-medium leading-relaxed"></p>
-        </div>
-
-        <!-- Multiple Choice Options -->
-        <div id="quiz-options" class="space-y-2"></div>
-
-        <!-- Flashcard Answer Area -->
-        <div id="flashcard-area" class="hidden space-y-3">
-          <div id="flashcard-answer" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5">
-            <h4 class="text-sm font-bold text-emerald-300 mb-1" id="flash-term"></h4>
-            <p class="text-xs text-emerald-50/90 mb-2" id="flash-tip"></p>
-            <pre><code class="text-[11px] text-cyan-200 whitespace-pre-wrap" id="flash-example"></code></pre>
-          </div>
-          <button id="reveal-flash-btn" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">Reveal Answer</button>
-        </div>
-
-        <p id="quiz-feedback" class="text-xs font-semibold mt-3 min-h-[18px]"></p>
-      </div>
-
-      <!-- Quiz Footer -->
-      <div class="p-4 border-t border-white/10 flex items-center justify-between">
-        <button id="quiz-jump-node" class="text-xs text-cyan-300 hover:text-cyan-200 font-medium">View on Graph →</button>
-        <button id="quiz-next-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">Next Question →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-6 right-6 z-[60] glass-panel border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
-    Copied!
-  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    // =========================================================================
-    // 1. CATEGORIES & THEME COLORS
-    // =========================================================================
-    const CATEGORIES = {
-      "Core":       { label: "Data Analyst Core", color: "#a78bfa" },
-      "SQL":        { label: "SQL",               color: "#38bdf8" },
-      "Statistics": { label: "Statistics",        color: "#fb7185" },
-      "Business":   { label: "Business Terms",    color: "#fbbf24" },
-      "Data":       { label: "Data Fundamentals", color: "#34d399" },
-      "Python":     { label: "Python",            color: "#60a5fa" },
-      "R":          { label: "R Language",        color: "#f472b6" },
-      "Viz":        { label: "Data Viz",          color: "#2dd4bf" }
-    };
-
-    const DIFFICULTY_STYLES = {
-      "Beginner":     "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-      "Intermediate": "bg-amber-500/15 text-amber-300 border-amber-500/30",
-      "Advanced":     "bg-rose-500/15 text-rose-300 border-rose-500/30"
-    };
-
-    // =========================================================================
-    // 2. RICH KNOWLEDGE GRAPH DATA (73 Nodes across 7 Core Categories)
-    // =========================================================================
-    const nodesData = [
-      // HUB
-      {
-        id: "hub", label: "Data Analyst", category: "Core", difficulty: "Beginner", isHub: true,
-        desc: "The bridge between raw data and business decisions—collecting, cleaning, analyzing, and visualizing numbers so teams know what to do next.",
-        why: "Companies collect millions of rows daily; analysts turn that noise into revenue growth, lower costs, and smarter product choices.",
-        example: "Workflow: Define Problem → Query (SQL) → Clean/Analyze (Python/R) → Visualize (BI) → Recommend Action.",
-        tip: "A Data Analyst is a detective (finding clues) + storyteller (explaining the clues in plain English).",
-        mistake: "Jumping straight into building charts or models before confirming what business question the stakeholder actually needs answered."
-      },
-
-      // ==================== 1. SQL (12 nodes) ====================
-      {
-        id: "sql_root", label: "SQL", category: "SQL", difficulty: "Beginner", isBranch: true,
-        desc: "Structured Query Language—the standard language for pulling, filtering, joining, and summarizing data stored in relational databases.",
-        why: "Almost every data analyst job starts with SQL because company data lives in databases like PostgreSQL, Snowflake, or BigQuery.",
-        example: "SELECT country, COUNT(*) AS users\nFROM customers\nGROUP BY country\nORDER BY users DESC;",
-        tip: "Read SQL like a polite request: 'SELECT these columns, FROM this table, WHERE this is true.'",
-        mistake: "Using SELECT * on massive production tables—it slows down queries and wastes warehouse credits."
-      },
-      {
-        id: "sql_select", label: "SELECT & WHERE", category: "SQL", difficulty: "Beginner",
-        desc: "SELECT chooses which columns to show; WHERE filters which rows to keep based on conditions like dates, regions, or amounts.",
-        why: "You rarely want every row and column in a table. Filtering early keeps results focused and fast.",
-        example: "SELECT name, revenue\nFROM sales\nWHERE region = 'Canada' AND revenue >= 500;",
-        tip: "SELECT picks vertical columns; WHERE cuts horizontal rows.",
-        mistake: "Writing '= NULL' instead of 'IS NULL'—in SQL, NULL represents an unknown value and never equals anything."
-      },
-      {
-        id: "sql_groupby", label: "GROUP BY & HAVING", category: "SQL", difficulty: "Beginner",
-        desc: "GROUP BY bundles rows into summary buckets (e.g., by city or month). HAVING filters those summarized buckets after aggregation.",
-        why: "Stakeholders want summaries ('Total sales by month'), not 2 million raw order receipts.",
-        example: "SELECT city, SUM(sales) AS total\nFROM orders\nGROUP BY city\nHAVING SUM(sales) > 10000;",
-        tip: "WHERE filters raw rows BEFORE grouping. HAVING filters totals AFTER grouping.",
-        mistake: "Selecting a non-aggregated column without putting it inside GROUP BY—most SQL engines will throw an error."
-      },
-      {
-        id: "sql_case", label: "CASE WHEN", category: "SQL", difficulty: "Beginner",
-        desc: "SQL's version of an IF / ELSE statement. It lets you create new conditional labels or buckets directly inside a query.",
-        why: "Essential for grouping ages into bands, flagging high-value customers, or creating custom pivot counts.",
-        example: "SELECT amount,\n  CASE WHEN amount >= 100 THEN 'High'\n       WHEN amount >= 50 THEN 'Medium'\n       ELSE 'Low' END AS tier\nFROM orders;",
-        tip: "Think of CASE WHEN as a waterfall—SQL checks top to bottom and stops at the first TRUE condition.",
-        mistake: "Forgetting the ELSE clause (which silently turns unmatched rows into NULL)."
-      },
-      {
-        id: "sql_union", label: "UNION vs UNION ALL", category: "SQL", difficulty: "Beginner",
-        desc: "Stacks rows from two queries vertically. UNION removes duplicate rows; UNION ALL keeps every row and runs much faster.",
-        why: "Handy when combining historical tables (e.g., orders_2025 stacked with orders_2026).",
-        example: "SELECT id, email FROM web_leads\nUNION ALL\nSELECT id, email FROM app_leads;",
-        tip: "JOIN combines tables side-by-side (columns); UNION stacks them top-to-bottom (rows).",
-        mistake: "Using UNION when you don't need deduplication—it forces an expensive sort and can accidentally drop valid duplicates."
-      },
-      {
-        id: "sql_joins", label: "JOINs", category: "SQL", difficulty: "Intermediate",
-        desc: "Combines tables side-by-side using a matching key column. Key types: INNER (matches only), LEFT (all left + matches), RIGHT, FULL OUTER.",
-        why: "Real databases split info into separate tables (customers, orders, products) to avoid duplication.",
-        example: "SELECT c.name, o.amount\nFROM customers c\nLEFT JOIN orders o ON c.id = o.customer_id;",
-        tip: "LEFT JOIN keeps everything from the left table—even customers with zero orders (showing NULL).",
-        mistake: "Putting a filter for the right table inside WHERE after a LEFT JOIN—it accidentally turns it into an INNER JOIN."
-      },
-      {
-        id: "sql_subquery", label: "Subqueries", category: "SQL", difficulty: "Intermediate",
-        desc: "A query nested inside another query (inside SELECT, FROM, or WHERE) to compute an intermediate value first.",
-        why: "Lets you compare each row against a dynamic value like the overall average price.",
-        example: "SELECT product, price\nFROM products\nWHERE price > (SELECT AVG(price) FROM products);",
-        tip: "Subqueries run from the inside out—solve the inner parentheses first.",
-        mistake: "Nesting 4 subqueries deep, which makes code impossible to read—switch to CTEs instead."
-      },
-      {
-        id: "sql_cte", label: "CTEs (WITH)", category: "SQL", difficulty: "Intermediate",
-        desc: "Common Table Expressions name temporary result sets at the top of a query using the WITH keyword, keeping complex logic clean.",
-        why: "Breaks giant analytics queries into readable step-by-step building blocks for you and your teammates.",
-        example: "WITH monthly AS (\n  SELECT month, SUM(rev) AS total\n  FROM sales GROUP BY month\n)\nSELECT * FROM monthly WHERE total > 5000;",
-        tip: "A CTE is a 'sticky note' table that lives only while that single query runs.",
-        mistake: "Assuming a CTE always runs faster than a subquery—it's mainly for readability (and recursion)."
-      },
-      {
-        id: "sql_window", label: "Window Functions", category: "SQL", difficulty: "Advanced",
-        desc: "Performs calculations across related rows—like ROW_NUMBER, RANK, LAG/LEAD, or running totals—without collapsing rows.",
-        why: "The #1 advanced SQL skill tested in data analyst interviews for retention, rankings, and month-over-month change.",
-        example: "SELECT day, sales,\n  LAG(sales) OVER (ORDER BY day) AS prev_day,\n  SUM(sales) OVER (ORDER BY day) AS running_total\nFROM daily_sales;",
-        tip: "GROUP BY squashes rows together; OVER() keeps every row intact while peeking at its neighbors.",
-        mistake: "Confusing RANK() (skips numbers on ties: 1,1,3) with DENSE_RANK() (no skips: 1,1,2) and ROW_NUMBER() (unique: 1,2,3)."
-      },
-      {
-        id: "sql_index", label: "Indexing", category: "SQL", difficulty: "Advanced",
-        desc: "A sorted lookup structure (like a textbook index) that lets databases find matching rows without scanning the entire table.",
-        why: "Turns a 40-second query on 100M rows into a 0.2-second lookup.",
-        example: "CREATE INDEX idx_orders_date\nON orders(order_date);",
-        tip: "Indexes make reading (SELECT) blazing fast, but slightly slow down writing (INSERT/UPDATE).",
-        mistake: "Wrapping an indexed column in a function inside WHERE (e.g., WHERE YEAR(date)=2026)—it can disable the index."
-      },
-      {
-        id: "sql_opt", label: "Query Optimization", category: "SQL", difficulty: "Advanced",
-        desc: "Techniques to make slow SQL queries run faster and cheaper using EXPLAIN plans, filtering early, and selecting only needed columns.",
-        why: "Saves real money on cloud warehouses (Snowflake/BigQuery) that bill per terabyte scanned.",
-        example: "EXPLAIN ANALYZE\nSELECT user_id, total FROM orders\nWHERE order_date >= '2026-01-01';",
-        tip: "Filter early, aggregate before joining large tables, and avoid SELECT *.",
-        mistake: "Using DISTINCT lazily to hide duplicate rows caused by a broken JOIN condition."
-      },
-      {
-        id: "sql_acid", label: "Transactions & ACID", category: "SQL", difficulty: "Advanced",
-        desc: "A transaction bundles multiple database steps so they either all succeed or all roll back. ACID stands for Atomicity, Consistency, Isolation, Durability.",
-        why: "Prevents catastrophic bugs like deducting money from Account A without adding it to Account B.",
-        example: "BEGIN;\nUPDATE accounts SET bal = bal - 50 WHERE id = 1;\nUPDATE accounts SET bal = bal + 50 WHERE id = 2;\nCOMMIT;",
-        tip: "ACID = All-or-nothing safety guarantee for database changes.",
-        mistake: "Running UPDATE or DELETE in production without a WHERE clause or a transaction safety net."
-      },
-
-      // ==================== 2. STATISTICS (13 nodes) ====================
-      {
-        id: "stat_root", label: "Statistics", category: "Statistics", difficulty: "Beginner", isBranch: true,
-        desc: "The science of summarizing data, measuring uncertainty, and telling real patterns apart from random luck.",
-        why: "Without stats, you might celebrate a random dip or spike as a huge business discovery.",
-        example: "Descriptive stats summarize what happened; inferential stats test what's likely true for the whole population.",
-        tip: "Statistics is your built-in BS detector against randomness.",
-        mistake: "Trusting averages blindly without checking sample size or spread."
-      },
-      {
-        id: "stat_central", label: "Mean / Median / Mode", category: "Statistics", difficulty: "Beginner",
-        desc: "Ways to describe the 'center' of data. Mean is the average; Median is the middle value; Mode is the most frequent value.",
-        why: "Picking the right average prevents misleading executive reports.",
-        example: "Salaries: [50k, 55k, 60k, 65k, 900k]\nMean = $226k (skewed!)\nMedian = $60k (honest).",
-        tip: "If a billionaire walks into a coffee shop, use the Median—it ignores extreme outliers.",
-        mistake: "Reporting the Mean on skewed metrics like income or website session duration."
-      },
-      {
-        id: "stat_stddev", label: "Variance & Std Dev", category: "Statistics", difficulty: "Beginner",
-        desc: "Measures how spread out values are around the average. Standard Deviation is in the same units as your data (square root of variance).",
-        why: "Two teams can have the exact same average delivery time, yet one is super consistent and the other wildly unpredictable.",
-        example: "Team A: [2, 3, 2, 3] days (low Std Dev).\nTeam B: [0, 0, 5, 5] days (high Std Dev).",
-        tip: "Mean tells you the center; Std Dev tells you the scatter around it.",
-        mistake: "Comparing variance directly to the mean—always take the square root (Std Dev) so units match."
-      },
-      {
-        id: "stat_prob", label: "Probability Basics", category: "Statistics", difficulty: "Beginner",
-        desc: "Measures how likely an event is to happen on a scale from 0 (impossible) to 1 (certain). Includes conditional probability P(A|B).",
-        why: "Forms the backbone of churn prediction, risk scoring, and A/B testing.",
-        example: "P(Click | Saw Ad) = 0.05 means 5% of people who saw the ad clicked it.",
-        tip: "Read the vertical bar '|' as 'given that'.",
-        mistake: "Confusing P(A|B) with P(B|A)—e.g., probability of buying given email opened ≠ opening email given they bought."
-      },
-      {
-        id: "stat_normal", label: "Normal Distribution", category: "Statistics", difficulty: "Beginner",
-        desc: "The classic symmetric bell curve where most values cluster near the mean (68% within 1 SD, 95% within 2 SD, 99.7% within 3 SD).",
-        why: "Many statistical tests assume data (or sample averages) follow a normal distribution.",
-        example: "Human heights, measurement errors, and standardized test scores often look bell-shaped.",
-        tip: "Remember the 68-95-99.7 rule for quick sanity checks on outliers.",
-        mistake: "Assuming business revenue per user is normal—it's almost always heavily right-skewed."
-      },
-      {
-        id: "stat_skew", label: "Skewness & Outliers", category: "Statistics", difficulty: "Intermediate",
-        desc: "Skewness measures asymmetry (a long tail on the left or right). Outliers are extreme values far from the bulk of the data.",
-        why: "Outliers can be data entry errors OR your most valuable VIP customers—inspect before deleting.",
-        example: "Right-skewed: Income, house prices, app spend.\nIQR outlier rule: below Q1-1.5×IQR or above Q3+1.5×IQR.",
-        tip: "The tail points to the direction of skew—and pulls the Mean with it.",
-        mistake: "Deleting outliers automatically without checking if they represent real, important events (like fraud)."
-      },
-      {
-        id: "stat_clt", label: "Central Limit Theorem", category: "Statistics", difficulty: "Intermediate",
-        desc: "If you take many random samples from almost any dataset, the averages of those samples will form a bell-shaped Normal Distribution.",
-        why: "It lets analysts run reliable hypothesis tests and confidence intervals even when raw data isn't bell-shaped.",
-        example: "Even though individual order sizes are skewed, the average of 100 random orders behaves normally.",
-        tip: "Sample size n ≥ 30 is the classic rule of thumb for CLT to start kicking in.",
-        mistake: "Thinking CLT makes the raw data itself normal—it only makes the distribution of SAMPLE MEANS normal."
-      },
-      {
-        id: "stat_corr", label: "Correlation vs Causation", category: "Statistics", difficulty: "Intermediate",
-        desc: "Correlation (-1 to +1) measures if two variables move together. Causation means one actually triggers the other.",
-        why: "Acting on a fake correlation wastes budget and can hurt the business.",
-        example: "Ice cream sales and shark attacks rise together—caused by hot summer weather (a confounder), not ice cream.",
-        tip: "Always ask: 'Is there a hidden third variable driving both?'",
-        mistake: "Claiming a feature 'caused' growth just because it launched the same month revenue rose."
-      },
-      {
-        id: "stat_hyp", label: "Hypothesis Testing", category: "Statistics", difficulty: "Intermediate",
-        desc: "A structured framework comparing a Null Hypothesis (H₀: no difference/effect) against an Alternative Hypothesis (H₁: real effect exists).",
-        why: "Gives teams an objective rule for deciding whether a change actually worked.",
-        example: "H₀: New checkout has same conversion.\nH₁: New checkout improves conversion.",
-        tip: "Think like a courtroom: H₀ is 'innocent until proven guilty' by strong data evidence.",
-        mistake: "Peeking at results every day and stopping the test the moment it looks positive (p-hacking)."
-      },
-      {
-        id: "stat_pval", label: "p-value", category: "Statistics", difficulty: "Intermediate",
-        desc: "The probability of seeing results at least as extreme as yours IF the null hypothesis were actually true. Commonly compared to α = 0.05.",
-        why: "Helps you gauge whether a difference is likely real or just random noise.",
-        example: "p = 0.02 (< 0.05) → Statistically significant! Unlikely to be pure luck.",
-        tip: "'If p is low, the null must go!'",
-        mistake: "Thinking p = 0.02 means 'there is a 98% chance our idea is true'—it only measures surprise assuming H₀ is true."
-      },
-      {
-        id: "stat_ci", label: "Confidence Interval", category: "Statistics", difficulty: "Intermediate",
-        desc: "A range of plausible values for a true population metric (e.g., 95% CI: +2.1% to +5.4% conversion lift).",
-        why: "Tells stakeholders both the size AND the uncertainty of your estimate—much more useful than a p-value alone.",
-        example: "Survey shows 62% satisfaction (±3% margin) → 95% CI is [59%, 65%].",
-        tip: "Wider sample size = narrower, sharper confidence interval.",
-        mistake: "Saying 'there is a 95% chance the true value is inside this single interval'—it means 95% of such intervals capture it over repeated sampling."
-      },
-      {
-        id: "stat_errors", label: "Type I & Type II Errors", category: "Statistics", difficulty: "Advanced",
-        desc: "Type I (False Positive): saying an effect exists when it doesn't (α). Type II (False Negative): missing a real effect that exists (β).",
-        why: "Balancing these errors helps decide sample sizes and risk thresholds.",
-        example: "Type I: Declaring a bad website change a winner.\nType II: Rejecting a great feature because your test was too small.",
-        tip: "Type I = False Alarm (Boy who cried wolf). Type II = Missed Warning.",
-        mistake: "Making α super tiny (0.001) without realizing it increases your chance of missing real winners (Type II)."
-      },
-      {
-        id: "stat_ab", label: "A/B Testing", category: "Statistics", difficulty: "Advanced",
-        desc: "A randomized controlled experiment showing version A (control) to half of users and version B (variant) to the other half.",
-        why: "The gold standard for proving causation in product, marketing, and UX analytics.",
-        example: "Split 20,000 users 50/50 for 2 weeks; check conversion rate lift, p-value, and guardrail metrics.",
-        tip: "A/B testing turns guesswork into measurable experiments.",
-        mistake: "Running a test for only 2 days—missing weekly behavior cycles (weekdays vs weekends)."
-      },
-      {
-        id: "stat_reg", label: "Regression (Linear/Logistic)", category: "Statistics", difficulty: "Advanced",
-        desc: "Models how input features predict an outcome. Linear predicts a continuous number; Logistic predicts a Yes/No probability (0–1).",
-        why: "Helps quantify which factors drive sales, pricing, or customer churn.",
-        example: "Linear: Rent = b₀ + b₁(SqFt) + b₂(Location).\nLogistic: Churn risk = 78%.",
-        tip: "Linear = Number line. Logistic = Probability S-curve between 0 and 1.",
-        mistake: "Interpreting regression coefficients blindly when input features are highly correlated (multicollinearity)."
-      },
-
-      // ==================== 3. BUSINESS TERMS (12 nodes) ====================
-      {
-        id: "biz_root", label: "Business Terms", category: "Business", difficulty: "Beginner", isBranch: true,
-        desc: "The vocabulary executives use to track revenue, costs, growth, and customer loyalty.",
-        why: "Strong business acumen helps you prioritize high-impact analyses and speak leadership's language.",
-        example: "Instead of 'RMSE dropped by 0.4', say 'Forecast errors dropped 12%, saving $80K in inventory.'",
-        tip: "Code gets you the answer; business context tells you if the answer matters.",
-        mistake: "Presenting technical model metrics to executives who only care about revenue, cost, or risk."
-      },
-      {
-        id: "biz_kpi", label: "KPI vs Metric", category: "Business", difficulty: "Beginner",
-        desc: "A metric is any tracked number (clicks, pageviews). A KPI (Key Performance Indicator) is a critical metric tied directly to a core business goal.",
-        why: "Keeps teams focused on the 3–5 numbers that truly define success instead of drowning in 50 vanity metrics.",
-        example: "Metric: App downloads.\nKPI: 30-day Active Paid Subscribers.",
-        tip: "All KPIs are metrics, but not all metrics are KPIs.",
-        mistake: "Treating vanity metrics (total cumulative signups) as KPIs because they only go up."
-      },
-      {
-        id: "biz_roi", label: "ROI", category: "Business", difficulty: "Beginner",
-        desc: "Return on Investment—measures net profit earned compared to what you spent: (Gain − Cost) ÷ Cost × 100%.",
-        why: "Justifies whether a marketing campaign, tool, or project is worth the money.",
-        example: "Spend $10k on ads, generate $30k in profit → ROI = ($30k − $10k) / $10k = 200%.",
-        tip: "Positive ROI = made money back plus extra; 0% = broke even.",
-        mistake: "Using gross revenue instead of profit when calculating ROI—making unprofitable campaigns look good."
-      },
-      {
-        id: "biz_margin", label: "Gross Margin", category: "Business", difficulty: "Beginner",
-        desc: "The percentage of revenue left after subtracting the direct cost of producing the goods or service (COGS).",
-        why: "High sales mean nothing if every product costs more to deliver than you sell it for.",
-        example: "Sell a jacket for $100 that cost $40 to make → Gross Margin = 60%.",
-        tip: "Revenue is vanity; Margin is how much you actually keep per sale.",
-        mistake: "Confusing markup percentage with gross margin percentage."
-      },
-      {
-        id: "biz_arpu", label: "ARPU", category: "Business", difficulty: "Beginner",
-        desc: "Average Revenue Per User—total revenue divided by the number of active/paying users over a period.",
-        why: "Shows whether your business is growing by adding more users or earning more per user.",
-        example: "$50,000 monthly revenue ÷ 2,500 users = $20 ARPU.",
-        tip: "ARPU tells you what the 'average seat' in your theater pays.",
-        mistake: "Mixing free users and paid users without clearly labeling ARPU vs ARPPU (Paying Users)."
-      },
-      {
-        id: "biz_churn", label: "Churn & Retention", category: "Business", difficulty: "Intermediate",
-        desc: "Churn is the % of customers who stop paying/using your product. Retention is the % who stay active.",
-        why: "For subscription businesses, keeping existing customers is far cheaper than constantly acquiring new ones.",
-        example: "Start with 100 customers, 6 cancel this month → 6% Churn, 94% Retention.",
-        tip: "Churn is a leaky bucket; Retention is plugging the holes.",
-        mistake: "Mixing up Logo Churn (% of customers lost) with Revenue Churn (% of dollars lost)."
-      },
-      {
-        id: "biz_ltv", label: "CAC & LTV", category: "Business", difficulty: "Intermediate",
-        desc: "CAC (Customer Acquisition Cost) is what you spend to win 1 customer. LTV (Lifetime Value) is total profit that customer brings before churning.",
-        why: "Determines if your growth engine is sustainable.",
-        example: "Healthy SaaS target: LTV : CAC ≥ 3:1 (earn at least $3 for every $1 spent to acquire).",
-        tip: "If CAC > LTV, you lose money on every single new customer.",
-        mistake: "Ignoring gross margin when computing LTV (overstating true customer value)."
-      },
-      {
-        id: "biz_funnel", label: "Conversion Funnel", category: "Business", difficulty: "Intermediate",
-        desc: "Tracks step-by-step user progression toward a goal (e.g., Visit → Product Page → Cart → Checkout → Purchase).",
-        why: "Instantly reveals the biggest drop-off step so teams know where to fix friction.",
-        example: "1,000 visits → 200 carts (20%) → 40 purchases (20% of carts, 4% overall).",
-        tip: "A funnel shows WHERE users leak out of your journey.",
-        mistake: "Optimizing a tiny step at the bottom when 80% of users are leaving at the very top."
-      },
-      {
-        id: "biz_cohort", label: "Cohort Analysis", category: "Business", difficulty: "Advanced",
-        desc: "Groups users who share a common starting event (e.g., signed up in January) and tracks their behavior over subsequent months.",
-        why: "Shows whether product updates are genuinely improving long-term retention over time.",
-        example: "Jan cohort retains 35% at Month 3; June cohort retains 48% at Month 3 → onboarding improved!",
-        tip: "Funnels show WHERE users leave; Cohorts show WHICH groups stay and WHEN.",
-        mistake: "Looking only at blended overall retention, which hides new-user drop-offs."
-      },
-      {
-        id: "biz_okrs", label: "OKRs", category: "Business", difficulty: "Intermediate",
-        desc: "Objectives and Key Results—a goal-setting framework pairing an inspiring Objective with 2–4 measurable Key Results.",
-        why: "Analysts build the dashboards that score whether company OKRs are on track.",
-        example: "O: Delight new users. KR1: Raise Day-30 retention from 30% to 40%.",
-        tip: "Objective = Where we want to go. Key Result = How we measure if we got there.",
-        mistake: "Writing tasks ('Launch new feature') instead of measurable outcomes ('Increase activation by 10%')."
-      },
-      {
-        id: "biz_northstar", label: "North Star Metric", category: "Business", difficulty: "Advanced",
-        desc: "The single core metric that best captures the value a product delivers to customers and predicts long-term revenue.",
-        why: "Aligns product, marketing, and data teams around one shared direction.",
-        example: "Spotify: Time spent listening. Airbnb: Nights booked.",
-        tip: "A North Star isn't revenue itself—it's the customer value that creates revenue.",
-        mistake: "Picking a metric that teams can't actually influence day to day."
-      },
-      {
-        id: "biz_stake", label: "Stakeholder Mgmt", category: "Business", difficulty: "Advanced",
-        desc: "Communicating clearly, setting realistic timelines, and asking clarifying questions with non-technical leaders.",
-        why: "Great analysis sitting unread in a notebook creates zero impact.",
-        example: "When asked 'Pull all user data', ask: 'What decision will this help us make this week?'",
-        tip: "Translate numbers into: So what? Now what?",
-        mistake: "Overpromising delivery dates before inspecting how messy the raw data actually is."
-      },
-
-      // ==================== 4. DATA FUNDAMENTALS (11 nodes) ====================
-      {
-        id: "data_root", label: "Data Fundamentals", category: "Data", difficulty: "Beginner", isBranch: true,
-        desc: "How data is structured, typed, cleaned, moved through pipelines, stored in warehouses, and protected.",
-        why: "Clean, well-modeled data makes every SQL query, chart, and ML model faster and more reliable.",
-        example: "Structured (SQL tables) vs Semi-structured (JSON) vs Unstructured (emails, PDFs, audio).",
-        tip: "Garbage In, Garbage Out (GIGO)—respect the foundation.",
-        mistake: "Skipping data quality checks and jumping straight into analysis."
-      },
-      {
-        id: "data_struct", label: "Structured vs Unstruct.", category: "Data", difficulty: "Beginner",
-        desc: "Structured data fits neatly into rows and columns (Excel, SQL). Unstructured data has no fixed schema (images, videos, text).",
-        why: "Determines which tools you use—SQL for structured tables, NLP/vision models for unstructured data.",
-        example: "Orders table = Structured.\nJSON API response = Semi-structured.\nSupport call audio = Unstructured.",
-        tip: "If it looks like a spreadsheet, it's structured.",
-        mistake: "Forcing complex nested JSON blobs into plain text columns without parsing them properly."
-      },
-      {
-        id: "data_types", label: "Data Types", category: "Data", difficulty: "Beginner",
-        desc: "Classifying values as Numeric (discrete/continuous), Categorical (nominal/ordinal), Boolean (True/False), or Date/Timestamp.",
-        why: "Prevents math errors like averaging zip codes or sorting '10' before '2' as text.",
-        example: "Ordinal: 'Small / Medium / Large'.\nNominal: 'Toronto / Montreal / Vancouver'.",
-        tip: "Ordinal = has Order. Nominal = Name only.",
-        mistake: "Storing dates as text strings, which breaks chronological sorting and time calculations."
-      },
-      {
-        id: "data_clean", label: "Data Cleaning", category: "Data", difficulty: "Beginner",
-        desc: "Fixing duplicates, inconsistent spellings, wrong data types, broken timestamps, and formatting glitches before analysis.",
-        why: "Often takes 60–80% of project time because real-world data is rarely spotless.",
-        example: "Standardizing 'CA', 'Can', and 'Canada' all into 'Canada'.",
-        tip: "Always profile min, max, distinct counts, and NULL % first.",
-        mistake: "Fixing typos directly inside the raw source file without documenting your cleaning steps."
-      },
-      {
-        id: "data_nulls", label: "Missing Values", category: "Data", difficulty: "Beginner",
-        desc: "Empty or NULL cells. You can drop them, impute them (fill with mean/median/mode), or flag them as a separate 'Unknown' category.",
-        why: "How you treat missing data can drastically shift averages and model predictions.",
-        example: "If age is missing for 2% of users, fill with Median; if 'coupon_code' is NULL, it means no coupon was used.",
-        tip: "Ask WHY it's missing before deciding whether to drop or fill.",
-        mistake: "Replacing missing values with 0—that silently drags down averages like revenue or age."
-      },
-      {
-        id: "data_keys", label: "Primary & Foreign Keys", category: "Data", difficulty: "Beginner",
-        desc: "A Primary Key uniquely identifies every row in a table. A Foreign Key links to a Primary Key in another table.",
-        why: "Keys are the glue that makes SQL JOINs accurate and prevents orphan records.",
-        example: "customers.customer_id (Primary Key) → orders.customer_id (Foreign Key).",
-        tip: "PK = unique ID badge; FK = a reference pointing back to someone else's badge.",
-        mistake: "Joining tables on non-unique columns like 'first_name', creating accidental row multiplication."
-      },
-      {
-        id: "data_etl", label: "ETL & ELT", category: "Data", difficulty: "Intermediate",
-        desc: "Pipelines that Extract data from sources, Transform/clean it, and Load it into a warehouse. ELT loads raw data first and transforms inside the warehouse.",
-        why: "Automates fresh daily/hourly data so analysts don't manually download CSVs.",
-        example: "Stripe → (Fivetran Extract & Load) → Snowflake → (dbt Transform SQL).",
-        tip: "Cloud warehouses made ELT king because transforming inside them is super fast.",
-        mistake: "Building fragile manual Excel copy-paste workflows instead of automated pipelines."
-      },
-      {
-        id: "data_norm", label: "Normalization", category: "Data", difficulty: "Intermediate",
-        desc: "Organizing database tables to reduce duplicate data (e.g., storing customer address once in a Customers table instead of repeating it on every order).",
-        why: "Prevents update anomalies—if a customer moves, you update one row, not 500.",
-        example: "1NF → 2NF → 3NF reduce redundancy for transactional apps (OLTP).",
-        tip: "Normalization saves space and protects accuracy for live app databases.",
-        mistake: "Over-normalizing analytics tables—BI dashboards prefer flatter Star Schemas for speed."
-      },
-      {
-        id: "data_star", label: "Star vs Snowflake Schema", category: "Data", difficulty: "Advanced",
-        desc: "Star Schema has one central Fact table (events/sales) joined directly to flat Dimension tables (date, product, customer). Snowflake splits dimensions into sub-tables.",
-        why: "Star Schema makes BI tools (Power BI, Tableau) fast and super easy to query.",
-        example: "Fact_Sales surrounded by Dim_Customer, Dim_Product, Dim_Date.",
-        tip: "Facts store NUMBERS you sum; Dimensions store CONTEXT you filter/group by.",
-        mistake: "Mixing multiple unrelated metrics into one giant confusing Fact table."
-      },
-      {
-        id: "data_wh", label: "Warehouse / Lake / Lakehouse", category: "Data", difficulty: "Advanced",
-        desc: "Warehouse stores clean, structured SQL data (Snowflake/BigQuery). Data Lake stores raw cheap files (S3). Lakehouse blends both (Databricks).",
-        why: "Helps analysts know where to look for polished tables vs raw logs.",
-        example: "Marketing dashboards query the Warehouse; ML engineers read raw images from the Lake.",
-        tip: "Warehouse = bottled water; Data Lake = natural lake; Lakehouse = filtered lake with faucets.",
-        mistake: "Dumping everything into a Data Lake with no organization (creating a 'Data Swamp')."
-      },
-      {
-        id: "data_gov", label: "Data Governance", category: "Data", difficulty: "Advanced",
-        desc: "Policies and ownership ensuring data is accurate, documented, secure, and privacy-compliant (GDPR, PIPEDA).",
-        why: "Prevents leaks of sensitive customer info (PII) and stops teams from arguing over whose number is 'right'.",
-        example: "Masking emails and phone numbers for analyst views; keeping a shared Metric Dictionary.",
-        tip: "Governance answers: Who owns it, where did it come from, and who can see it?",
-        mistake: "Sharing unmasked spreadsheets containing customer emails over chat or email."
-      },
-
-      // ==================== 5. PYTHON (10 nodes) ====================
-      {
-        id: "py_root", label: "Python", category: "Python", difficulty: "Beginner", isBranch: true,
-        desc: "A versatile, beginner-friendly programming language widely used for data cleaning, automation, APIs, statistics, and machine learning.",
-        why: "Handles messy files, APIs, and millions of rows far beyond Excel's limits.",
-        example: "import pandas as pd\ndf = pd.read_csv('sales.csv')\nprint(df.head())",
-        tip: "Python reads almost like plain English pseudocode.",
-        mistake: "Writing slow Python for-loops on huge DataFrames when built-in Pandas/NumPy methods do it 100x faster."
-      },
-      {
-        id: "py_vars", label: "Variables & Data Types", category: "Python", difficulty: "Beginner",
-        desc: "Labeled containers holding values: integers (int), decimals (float), text (str), and True/False (bool).",
-        why: "Every script starts with storing and converting values accurately.",
-        example: "users = 1500          # int\nprice = 19.99         # float\nactive = True         # bool",
-        tip: "Use snake_case names like monthly_revenue so your code reads smoothly.",
-        mistake: "Trying to add text '5' + number 5 without converting int('5')."
-      },
-      {
-        id: "py_struct", label: "Lists / Dicts / Tuples", category: "Python", difficulty: "Beginner",
-        desc: "Core containers: Lists [] are ordered & changeable; Tuples () are ordered & locked; Dicts {} map keys to values.",
-        why: "APIs return JSON that looks just like nested Python dictionaries and lists.",
-        example: "tags = ['sql', 'py']        # list\ncoords = (43.6, -79.3)      # tuple\nuser = {'name': 'Sam'}      # dict",
-        tip: "List = shopping list []; Dict = dictionary {word: meaning}.",
-        mistake: "Forgetting Python starts counting index positions at 0, not 1."
-      },
-      {
-        id: "py_loops", label: "Loops & Functions", category: "Python", difficulty: "Beginner",
-        desc: "Loops repeat tasks automatically. Functions (def) package reusable logic so you don't copy-paste code.",
-        why: "Automates weekly reporting and keeps notebooks clean and maintainable.",
-        example: "def calc_margin(rev, cost):\n    return (rev - cost) / rev",
-        tip: "DRY: Don't Repeat Yourself—if you copy-paste code 3 times, wrap it in a function.",
-        mistake: "Forgetting indentation—Python uses spaces to define code blocks."
-      },
-      {
-        id: "py_comp", label: "List Comprehensions", category: "Python", difficulty: "Intermediate",
-        desc: "A clean one-line shorthand to build or filter a Python list from an existing sequence.",
-        why: "Makes data-prep scripts concise and readable.",
-        example: "clean = [c.strip().lower() for c in cols if c != '']",
-        tip: "Read it left to right: [do_this for item in list if condition].",
-        mistake: "Cramming 3 nested loops into one list comprehension—keep it simple and readable."
-      },
-      {
-        id: "py_pandas", label: "Pandas DataFrame", category: "Python", difficulty: "Intermediate",
-        desc: "Python's powerhouse spreadsheet-like table with labeled rows and columns for filtering, transforming, and exploring data.",
-        why: "The #1 library for day-to-day data analysis in Python.",
-        example: "df[df['region'] == 'ON']['revenue'].mean()",
-        tip: "Think of a DataFrame as Excel on rocket fuel.",
-        mistake: "Forgetting to assign results or use .copy() when slicing, causing SettingWithCopyWarning."
-      },
-      {
-        id: "py_missing", label: "Pandas Missing Data", category: "Python", difficulty: "Intermediate",
-        desc: "Built-in Pandas methods to find (isna), remove (dropna), or fill (fillna) missing NaN values.",
-        why: "Real CSVs almost always contain gaps that break calculations or ML models.",
-        example: "df.isna().sum()\ndf['age'] = df['age'].fillna(df['age'].median())",
-        tip: "Inspect df.isna().sum() right after loading any new dataset.",
-        mistake: "Blindly calling df.dropna() and accidentally deleting half your dataset."
-      },
-      {
-        id: "py_groupby", label: "GroupBy & Pivot", category: "Python", difficulty: "Intermediate",
-        desc: "Summarizes DataFrames just like SQL GROUP BY or Excel Pivot Tables using .groupby() and .pivot_table().",
-        why: "Quickly turns raw transactions into executive summary tables.",
-        example: "df.groupby('city')['sales'].agg(['count', 'sum', 'mean'])",
-        tip: "Split → Apply → Combine is the exact pattern behind groupby.",
-        mistake: "Forgetting .reset_index() when you want grouped labels back as normal columns."
-      },
-      {
-        id: "py_merge", label: "Merging DataFrames", category: "Python", difficulty: "Intermediate",
-        desc: "Combines two DataFrames using pd.merge() (just like SQL JOIN) or stacks them with pd.concat() (like SQL UNION).",
-        why: "Lets you enrich transaction logs with customer or product metadata.",
-        example: "pd.merge(orders, users, on='user_id', how='left')",
-        tip: "Always check len(result) before and after merging to spot accidental duplicate rows.",
-        mistake: "Not specifying 'how='—Pandas defaults to an inner join, which silently drops unmatched rows."
-      },
-      {
-        id: "py_numpy", label: "NumPy & Vectorization", category: "Python", difficulty: "Advanced",
-        desc: "NumPy powers fast numerical arrays and vectorized math—doing operations on entire columns at once instead of slow row-by-row loops.",
-        why: "Speeds up numerical analysis from minutes down to milliseconds.",
-        example: "import numpy as np\ndf['tax'] = np.where(df['total'] > 0, df['total'] * 0.13, 0)",
-        tip: "Vectorization = applying math to the whole column in one single flash.",
-        mistake: "Using Python's math module inside a loop instead of vectorized NumPy functions."
-      },
-      {
-        id: "py_viz", label: "Matplotlib & Seaborn", category: "Python", difficulty: "Intermediate",
-        desc: "Matplotlib is the flexible base plotting library; Seaborn builds on it for clean statistical charts with one line of code.",
-        why: "Lets you explore distributions, outliers, and correlations right inside Jupyter notebooks.",
-        example: "import seaborn as sns\nsns.boxplot(data=df, x='plan', y='spend')",
-        tip: "Seaborn for fast & pretty; Matplotlib for custom fine-tuning.",
-        mistake: "Forgetting axis labels, units, and a clear title when sharing notebook charts."
-      },
-
-      // ==================== 6. R LANGUAGE (7 nodes) ====================
-      {
-        id: "r_root", label: "R Language", category: "R", difficulty: "Beginner", isBranch: true,
-        desc: "A language built by statisticians specifically for statistical analysis, research, and publication-grade data visualization.",
-        why: "Dominates academia, healthcare/biotech, and statistical modeling teams.",
-        example: "summary(mtcars$mpg)\n# Prints Min, Q1, Median, Mean, Q3, Max",
-        tip: "If Python is a Swiss Army knife, R is a precision scalpel for statistics.",
-        mistake: "Forgetting that R indexing starts at 1 (unlike Python which starts at 0)."
-      },
-      {
-        id: "r_vectors", label: "Vectors & Factors", category: "R", difficulty: "Beginner",
-        desc: "Vectors hold items of the same type using c(). Factors store categorical variables with fixed levels (useful for ordering charts and stats).",
-        why: "Every column in an R data frame is a vector under the hood.",
-        example: "scores <- c(80, 90, 95)\ntiers <- factor(c('Low','High','Med'), levels=c('Low','Med','High'))",
-        tip: "c() stands for 'combine'.",
-        mistake: "Mixing text and numbers inside one vector—R silently converts everything to text."
-      },
-      {
-        id: "r_tibbles", label: "Data Frames & Tibbles", category: "R", difficulty: "Beginner",
-        desc: "Tabular data in R. Tibbles are the modern Tidyverse version of data frames—cleaner printing and stricter error checking.",
-        why: "Prevents accidental scrolling walls of 10,000 rows in your console.",
-        example: "library(tibble)\nas_tibble(mtcars)",
-        tip: "Tibbles print neatly with column types right under every name.",
-        mistake: "Using attach()—it causes hard-to-trace variable naming bugs."
-      },
-      {
-        id: "r_pipe", label: "Pipe (%>% / |>)", category: "R", difficulty: "Intermediate",
-        desc: "Passes the output of one step directly into the first argument of the next step, turning nested code into a readable recipe.",
-        why: "Makes R data transformation pipelines clean and intuitive.",
-        example: "sales |>\n  filter(amount > 100) |>\n  summarise(avg = mean(amount))",
-        tip: "Read %>% or |> aloud as the words 'and then...'",
-        mistake: "Putting the pipe at the start of a new line instead of the end of the previous line."
-      },
-      {
-        id: "r_dplyr", label: "dplyr & tidyr", category: "R", difficulty: "Intermediate",
-        desc: "The heart of Tidyverse. dplyr uses verbs (filter, select, mutate, summarise). tidyr reshapes wide ↔ long tables (pivot_longer/wider).",
-        why: "Makes cleaning and summarizing data feel effortless and readable.",
-        example: "df |> group_by(region) |> summarise(total = sum(rev))",
-        tip: "filter = rows, select = columns, mutate = create new column.",
-        mistake: "Forgetting na.rm = TRUE inside mean()/sum()—a single NA turns the whole result into NA."
-      },
-      {
-        id: "r_ggplot", label: "ggplot2", category: "R", difficulty: "Intermediate",
-        desc: "R's legendary visualization library built on the Grammar of Graphics—layer Data + Aesthetics + Geometries + Theme using +.",
-        why: "Produces crisp, publication-ready charts with remarkable flexibility.",
-        example: "ggplot(df, aes(x=age, y=income)) +\n  geom_point(color='#2dd4bf') +\n  theme_minimal()",
-        tip: "Stack ggplot layers with '+', never the pipe operator.",
-        mistake: "Putting static colors like 'blue' inside aes() instead of outside aes()."
-      },
-      {
-        id: "r_shiny", label: "R Markdown & Shiny", category: "R", difficulty: "Advanced",
-        desc: "R Markdown / Quarto weave code, narrative, and charts into reproducible reports. Shiny turns R scripts into interactive web dashboards.",
-        why: "Eliminates manual copy-pasting when refreshing monthly executive reports.",
-        example: "Click 'Knit' in RStudio to export live HTML, PDF, or Word reports.",
-        tip: "R Markdown = living report; Shiny = interactive web app.",
-        mistake: "Leaving heavy uncached data loads inside Shiny reactive blocks, making the app sluggish."
-      },
-
-      // ==================== 7. DATA VISUALIZATION (8 nodes) ====================
-      {
-        id: "viz_root", label: "Data Visualization", category: "Viz", difficulty: "Beginner", isBranch: true,
-        desc: "Turning numbers into clear, honest charts and dashboards that let humans spot insights in seconds.",
-        why: "Executives rarely read spreadsheets—they scan visuals to make decisions fast.",
-        example: "Compare categories → Bar. Trend over time → Line. Relationship → Scatter.",
-        tip: "A great chart answers its main question in 3 seconds.",
-        mistake: "Adding 3D effects, clutter, or rainbow colors that distract from the message."
-      },
-      {
-        id: "viz_barhist", label: "Bar vs Histogram", category: "Viz", difficulty: "Beginner",
-        desc: "Bar charts compare distinct categories (gaps between bars). Histograms show the distribution of a continuous number (bars touch).",
-        why: "One of the most common beginner mistakes in analytics charts.",
-        example: "Bar: Sales by Country.\nHistogram: Number of orders grouped by $0–20, $20–40, $40–60.",
-        tip: "Gaps = Categories (Bar). Touching = Continuous ranges (Histogram).",
-        mistake: "Reordering histogram bins arbitrarily—continuous numbers must stay in numerical order."
-      },
-      {
-        id: "viz_line", label: "Line & Scatter Plots", category: "Viz", difficulty: "Beginner",
-        desc: "Line charts show trends over continuous time. Scatter plots show relationships and correlations between two numeric variables.",
-        why: "Helps spot seasonality, growth trends, and correlations instantly.",
-        example: "Line: Monthly Revenue 2024–2026.\nScatter: Ad Spend vs New Signups.",
-        tip: "Time on X-axis? Almost always a Line chart.",
-        mistake: "Using a line chart for unrelated categories (like Dog, Cat, Bird)—lines imply continuity."
-      },
-      {
-        id: "viz_box", label: "Box Plot & Heatmap", category: "Viz", difficulty: "Intermediate",
-        desc: "Box plots show median, quartiles, and outliers across groups. Heatmaps use color intensity to visualize matrices (like correlations or cohorts).",
-        why: "Reveals spread, skewness, and hidden patterns that plain averages completely hide.",
-        example: "Heatmap: Monthly retention cohort table shaded dark green → light red.",
-        tip: "Box plot = quick X-ray of spread and outliers.",
-        mistake: "Sharing a box plot with non-technical leaders without briefly labeling the median line."
-      },
-      {
-        id: "viz_tree", label: "Treemap", category: "Viz", difficulty: "Intermediate",
-        desc: "Displays hierarchical part-to-whole proportions using nested rectangles sized by value.",
-        why: "Much easier to read than a cluttered 12-slice pie chart.",
-        example: "Market share broken down by Region → Country → Product Category.",
-        tip: "If your pie chart has more than 5 slices, switch to a horizontal bar or treemap.",
-        mistake: "Putting too many tiny illegible rectangles into one treemap."
-      },
-      {
-        id: "viz_bi", label: "Power BI & Tableau", category: "Viz", difficulty: "Intermediate",
-        desc: "Industry-standard BI platforms for building interactive, self-serve executive dashboards with filters, drill-downs, and auto-refresh.",
-        why: "Empowers teams to answer their own follow-up questions without pinging an analyst every hour.",
-        example: "Power BI uses DAX measures & Star Schemas; Tableau uses drag-and-drop pills.",
-        tip: "Use SQL to prep clean tables; use BI tools to deliver the interactive story.",
-        mistake: "Building one mega-dashboard with 15 cramped charts instead of focused tabs by audience."
-      },
-      {
-        id: "viz_mislead", label: "Misleading Charts & A11y", category: "Viz", difficulty: "Advanced",
-        desc: "Avoiding visual tricks like truncated bar axes, dual-axis illusions, and red/green palettes that fail color-blind viewers.",
-        why: "Protects your credibility and ensures every stakeholder can read your charts accurately.",
-        example: "Always start Bar Chart Y-axes at 0. Use blue/orange instead of red/green for accessibility.",
-        tip: "Check your chart in grayscale—if you can still read it, your contrast is solid.",
-        mistake: "Starting a bar chart at 95% to make a 2% difference look massive."
-      },
-      {
-        id: "viz_story", label: "Data Storytelling", category: "Viz", difficulty: "Advanced",
-        desc: "Guiding stakeholders through Context → Key Insight → Actionable Recommendation using clean hierarchy and intentional color.",
-        why: "Turns passive charts into decisions that actually move the business forward.",
-        example: "Title: 'Q4 Churn Rose 4% After Price Change' instead of 'Churn Chart'.",
-        tip: "Make background bars muted grey, and highlight ONLY the key takeaway in a bold accent color.",
-        mistake: "Dumping charts with no 'So what?' takeaway headline."
-      }
+    const NODES = [
+      { id: "sql-joins", label: "Joins & Dedupe", domain: "SQL", x: 180, y: 140, color: "#38bdf8",
+        summary: "Prevent fan-out/chasm traps and duplicate rows when combining event and dimension tables.",
+        snippet: "SELECT user_id, event_date\nFROM (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY invoice_id ORDER BY updated_at DESC) AS rn\n  FROM invoices\n) t WHERE rn = 1;" },
+      { id: "sql-windows", label: "Window & Retention", domain: "SQL", x: 170, y: 310, color: "#38bdf8",
+        summary: "Cohort retention, rolling averages, and LAG/LEAD sessionization without self-join bloat.",
+        snippet: "WITH cohorts AS (\n  SELECT user_id, MIN(event_date) AS cohort_dt\n  FROM events GROUP BY 1\n)\nSELECT c.cohort_dt,\n       COUNT(DISTINCT e.user_id) * 1.0 / COUNT(DISTINCT c.user_id) AS d7_ret\nFROM cohorts c\nLEFT JOIN events e ON e.user_id = c.user_id AND e.event_date = c.cohort_dt + INTERVAL '7 days'\nGROUP BY 1;" },
+      { id: "ab-testing", label: "A/B & CUPED", domain: "Stats & A/B", x: 470, y: 120, color: "#a78bfa",
+        summary: "Power analysis, SRM checks, peeking/multiple-testing control, and variance reduction.",
+        snippet: "// Always check before reading p-values:\n// 1. Sample Ratio Mismatch (chi-square on assignment)\n// 2. Pre-experiment covariate adjustment (CUPED)\n// 3. Guardrail metrics (latency, opt-outs, revenue)" },
+      { id: "causal-stats", label: "Causal & Paradoxes", domain: "Stats & A/B", x: 490, y: 300, color: "#a78bfa",
+        summary: "Simpson's paradox, survivorship bias, DiD, and matching when randomization is impossible.",
+        snippet: "Segment first (device, channel, tenure) before trusting aggregate deltas." },
+      { id: "ml-eval", label: "Leakage & Metrics", domain: "Python & ML", x: 760, y: 165, color: "#34d399",
+        summary: "Group/time splits, PR-AUC on imbalanced data, calibration, and PSI/drift monitoring.",
+        snippet: "from sklearn.metrics import average_precision_score, roc_auc_score\npr_auc = average_precision_score(y_true, y_prob)" },
+      { id: "product-metrics", label: "North Star & Guardrails", domain: "Product Sense", x: 350, y: 485, color: "#fbbf24",
+        summary: "Pair a value-aligned North Star metric with counter-metrics so teams cannot game KPIs.",
+        snippet: "North Star: Weekly Active Learners reaching mastery\nGuardrails: p95 latency, crash rate, refund/churn rate" },
+      { id: "behavioral-star", label: "Stakeholder STAR", domain: "Behavioral", x: 670, y: 465, color: "#f472b6",
+        summary: "Push back on vanity metrics with receipts, document caveats, and align on decisions.",
+        snippet: "Situation -> Metric Risk -> Side-by-Side Audit -> Decision -> Outcome" }
     ];
 
-    const linksData = [
-      // Hub to Branches
-      { source: "hub", target: "sql_root" },
-      { source: "hub", target: "stat_root" },
-      { source: "hub", target: "biz_root" },
-      { source: "hub", target: "data_root" },
-      { source: "hub", target: "py_root" },
-      { source: "hub", target: "r_root" },
-      { source: "hub", target: "viz_root" },
-
-      // SQL
-      { source: "sql_root", target: "sql_select" },
-      { source: "sql_select", target: "sql_groupby" },
-      { source: "sql_select", target: "sql_case" },
-      { source: "sql_root", target: "sql_union" },
-      { source: "sql_root", target: "sql_joins" },
-      { source: "sql_joins", target: "sql_subquery" },
-      { source: "sql_subquery", target: "sql_cte" },
-      { source: "sql_cte", target: "sql_window" },
-      { source: "sql_root", target: "sql_index" },
-      { source: "sql_index", target: "sql_opt" },
-      { source: "sql_root", target: "sql_acid" },
-
-      // Statistics
-      { source: "stat_root", target: "stat_central" },
-      { source: "stat_central", target: "stat_stddev" },
-      { source: "stat_stddev", target: "stat_normal" },
-      { source: "stat_normal", target: "stat_skew" },
-      { source: "stat_normal", target: "stat_clt" },
-      { source: "stat_root", target: "stat_prob" },
-      { source: "stat_root", target: "stat_corr" },
-      { source: "stat_clt", target: "stat_hyp" },
-      { source: "stat_hyp", target: "stat_pval" },
-      { source: "stat_hyp", target: "stat_ci" },
-      { source: "stat_pval", target: "stat_errors" },
-      { source: "stat_pval", target: "stat_ab" },
-      { source: "stat_corr", target: "stat_reg" },
-
-      // Business
-      { source: "biz_root", target: "biz_kpi" },
-      { source: "biz_root", target: "biz_roi" },
-      { source: "biz_roi", target: "biz_margin" },
-      { source: "biz_root", target: "biz_arpu" },
-      { source: "biz_root", target: "biz_churn" },
-      { source: "biz_churn", target: "biz_ltv" },
-      { source: "biz_churn", target: "biz_funnel" },
-      { source: "biz_churn", target: "biz_cohort" },
-      { source: "biz_kpi", target: "biz_okrs" },
-      { source: "biz_kpi", target: "biz_northstar" },
-      { source: "biz_northstar", target: "biz_stake" },
-
-      // Data Fundamentals
-      { source: "data_root", target: "data_struct" },
-      { source: "data_root", target: "data_types" },
-      { source: "data_root", target: "data_clean" },
-      { source: "data_clean", target: "data_nulls" },
-      { source: "data_root", target: "data_keys" },
-      { source: "data_root", target: "data_etl" },
-      { source: "data_keys", target: "data_norm" },
-      { source: "data_keys", target: "data_star" },
-      { source: "data_etl", target: "data_wh" },
-      { source: "data_root", target: "data_gov" },
-
-      // Python
-      { source: "py_root", target: "py_vars" },
-      { source: "py_vars", target: "py_struct" },
-      { source: "py_struct", target: "py_loops" },
-      { source: "py_loops", target: "py_comp" },
-      { source: "py_root", target: "py_pandas" },
-      { source: "py_pandas", target: "py_missing" },
-      { source: "py_pandas", target: "py_groupby" },
-      { source: "py_pandas", target: "py_merge" },
-      { source: "py_pandas", target: "py_numpy" },
-      { source: "py_pandas", target: "py_viz" },
-
-      // R
-      { source: "r_root", target: "r_vectors" },
-      { source: "r_vectors", target: "r_tibbles" },
-      { source: "r_tibbles", target: "r_pipe" },
-      { source: "r_pipe", target: "r_dplyr" },
-      { source: "r_root", target: "r_ggplot" },
-      { source: "r_dplyr", target: "r_shiny" },
-
-      // Data Viz
-      { source: "viz_root", target: "viz_barhist" },
-      { source: "viz_root", target: "viz_line" },
-      { source: "viz_root", target: "viz_box" },
-      { source: "viz_root", target: "viz_tree" },
-      { source: "viz_root", target: "viz_bi" },
-      { source: "viz_bi", target: "viz_story" },
-      { source: "viz_story", target: "viz_mislead" },
-
-      // Cross-category Obsidian-style Conceptual Bridges
-      { source: "sql_joins", target: "data_keys", isBridge: true },
-      { source: "sql_joins", target: "py_merge", isBridge: true },
-      { source: "sql_groupby", target: "py_groupby", isBridge: true },
-      { source: "py_groupby", target: "r_dplyr", isBridge: true },
-      { source: "py_missing", target: "data_nulls", isBridge: true },
-      { source: "py_viz", target: "r_ggplot", isBridge: true },
-      { source: "py_viz", target: "viz_box", isBridge: true },
-      { source: "stat_ab", target: "biz_funnel", isBridge: true },
-      { source: "stat_skew", target: "viz_box", isBridge: true },
-      { source: "biz_cohort", target: "sql_window", isBridge: true },
-      { source: "biz_stake", target: "viz_story", isBridge: true },
-      { source: "data_star", target: "viz_bi", isBridge: true }
+    const EDGES = [
+      ["sql-joins", "sql-windows"],
+      ["sql-windows", "product-metrics"],
+      ["sql-windows", "ab-testing"],
+      ["ab-testing", "causal-stats"],
+      ["causal-stats", "product-metrics"],
+      ["causal-stats", "ml-eval"],
+      ["product-metrics", "behavioral-star"],
+      ["ml-eval", "behavioral-star"]
     ];
 
-    // =========================================================================
-    // 3. LOCALSTORAGE STATE (Mastery XP + Personal Notes)
-    // =========================================================================
-    const STORAGE_MASTERED = "da_mindmap_mastered_v2";
-    const STORAGE_NOTES = "da_mindmap_notes_v2";
+    const DRILLS = [
+      { id: "d1", role: "analyst", topic: "SQL", level: "Mid", nodeId: "sql-windows",
+        q: "Calculate D7 retention by signup cohort without double-counting users or dropping zero-retention cohorts.",
+        a: "Compute each user's first event date in a CTE, LEFT JOIN back to events on event_date = cohort_dt + 7 days, and take COUNT(DISTINCT) ratios.",
+        trap: "Using INNER JOIN (drops cohorts with 0 retained users) or forgetting DISTINCT on multi-event days." },
+      { id: "d2", role: "analyst", topic: "SQL", level: "Core", nodeId: "sql-joins",
+        q: "Invoices have duplicate invoice_id rows with different updated_at timestamps. Keep only the latest row per invoice.",
+        a: "ROW_NUMBER() OVER (PARTITION BY invoice_id ORDER BY updated_at DESC, id DESC) and filter WHERE rn = 1.",
+        trap: "Using GROUP BY without explaining deterministic tie-breaking." },
+      { id: "d3", role: "scientist", topic: "Stats & A/B", level: "Mid", nodeId: "ab-testing",
+        q: "A PM wants to stop an A/B test on Day 3 because p = 0.03. How do you respond?",
+        a: "Call out peeking/Type I error inflation, verify SRM and novelty effects, and use sequential boundaries/CUPED or wait for pre-powered sample size.",
+        trap: "Shipping early on raw p < 0.05 without checking assignment balance." },
+      { id: "d4", role: "scientist", topic: "Stats & A/B", level: "Senior", nodeId: "causal-stats",
+        q: "Overall checkout conversion went up, but mobile and desktop both went down. Why?",
+        a: "Simpson's paradox driven by traffic-mix shift (e.g., higher share of higher-converting desktop traffic). Audit segment weights before blaming SDK bugs.",
+        trap: "Reporting the blended lift without checking composition shifts." },
+      { id: "d5", role: "scientist", topic: "Python & ML", level: "Mid", nodeId: "ml-eval",
+        q: "Your churn model gets 98% accuracy on 2% churn data and fails in production. How do you debug?",
+        a: "Switch to PR-AUC / recall@k, audit target leakage and random vs. group/time splits, and check feature/label drift in production.",
+        trap: "Fitting scalers/encoders on the full dataset before splitting." },
+      { id: "d6", role: "analyst", topic: "Product Sense", level: "Core", nodeId: "product-metrics",
+        q: "Pick a North Star and guardrail metrics for a study/analytics learning app.",
+        a: "North Star: Weekly Active Learners completing a mastery drill. Guardrails: bounce rate, crash/load latency, and completion quality.",
+        trap: "Using raw pageviews with zero quality guardrails." },
+      { id: "d7", role: "all", topic: "Behavioral", level: "Core", nodeId: "behavioral-star",
+        q: "Tell me about a time stakeholders pushed for a misleading KPI or dashboard.",
+        a: "Acknowledge the deadline, show a side-by-side sanity check (e.g., bot/duplicate inflation), propose an auditable metric, and document caveats.",
+        trap: "Dismissing stakeholders instead of offering a decision-ready alternative." }
+    ];
 
-    let masteredSet = new Set(JSON.parse(localStorage.getItem(STORAGE_MASTERED) || "[]"));
-    let personalNotes = JSON.parse(localStorage.getItem(STORAGE_NOTES) || "{}");
+    const STORE_MASTERY = "analytics_graph_mastery_v1";
+    const STORE_DRILLS = "analytics_graph_drills_v1";
+    let mastered = new Set(JSON.parse(localStorage.getItem(STORE_MASTERY) || "[]"));
+    let practiced = new Set(JSON.parse(localStorage.getItem(STORE_DRILLS) || "[]"));
 
-    function saveMastered() {
-      localStorage.setItem(STORAGE_MASTERED, JSON.stringify([...masteredSet]));
-      updateProgressUI();
-    }
-    function saveNotes() {
-      localStorage.setItem(STORAGE_NOTES, JSON.stringify(personalNotes));
-    }
+    let selectedNodeId = NODES[0].id;
+    let drillIndex = 0;
+    let showAnswer = false;
 
-    function updateProgressUI() {
-      const studyNodes = nodesData.filter(n => !n.isHub);
-      const count = [...masteredSet].filter(id => studyNodes.some(n => n.id === id)).length;
-      const pct = Math.round((count / studyNodes.length) * 100);
-      const xp = count * 25;
-      const level = Math.floor(xp / 150) + 1;
-
-      document.getElementById("xp-badge").textContent = `Lvl ${level} • ${xp} XP`;
-      document.getElementById("overall-progress-bar").style.width = `${pct}%`;
-      document.getElementById("overall-progress-text").textContent = `${pct}% Mastered (${count}/${studyNodes.length})`;
-      renderCategoryPills();
-      refreshMasteredRings();
-    }
-
-    // =========================================================================
-    // 4. UI STATE & ADJACENCY MAP
-    // =========================================================================
-    let activeCategory = "All";
-    let activeDifficulty = "All";
-    let searchQuery = "";
-    let selectedNodeId = null;
-
-    // Guided Study Path order (Beginner -> Intermediate -> Advanced)
-    const diffRank = { "Beginner": 1, "Intermediate": 2, "Advanced": 3 };
-    const guidedList = nodesData
-      .filter(n => !n.isHub)
-      .sort((a, b) => diffRank[a.difficulty] - diffRank[b.difficulty]);
-    let guideIndex = -1;
-
-    document.getElementById("node-count").textContent = `${nodesData.length} terms`;
-
-    const adjacency = new Map();
-    nodesData.forEach(n => adjacency.set(n.id, new Set()));
-    linksData.forEach(l => {
-      adjacency.get(l.source).add(l.target);
-      adjacency.get(l.target).add(l.source);
-    });
-
-    // =========================================================================
-    // 5. D3 FORCE GRAPH SETUP
-    // =========================================================================
-    const svg = d3.select("#graph-svg");
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-
-    const defs = svg.append("defs");
-    Object.entries(CATEGORIES).forEach(([key]) => {
-      const filter = defs.append("filter")
-        .attr("id", `glow-${key}`)
-        .attr("x", "-60%").attr("y", "-60%")
-        .attr("width", "220%").attr("height", "220%");
-      filter.append("feGaussianBlur")
-        .attr("stdDeviation", key === "Core" ? "6" : "3.5")
-        .attr("result", "coloredBlur");
-      const feMerge = filter.append("feMerge");
-      feMerge.append("feMergeNode").attr("in", "coloredBlur");
-      feMerge.append("feMergeNode").attr("in", "SourceGraphic");
-    });
-
-    const container = svg.append("g").attr("class", "zoom-layer");
-
-    const zoom = d3.zoom()
-      .scaleExtent([0.22, 3.2])
-      .on("zoom", (event) => container.attr("transform", event.transform));
-    svg.call(zoom);
-
-    svg.on("click", (event) => {
-      if (event.target.id === "graph-svg") closeDetailPanel();
-    });
-
-    function getNodeRadius(d) {
-      if (d.isHub) return 28;
-      if (d.isBranch) return 18;
-      if (d.difficulty === "Advanced") return 10.5;
-      if (d.difficulty === "Intermediate") return 9;
-      return 8;
-    }
-
-    const simulation = d3.forceSimulation(nodesData)
-      .force("link", d3.forceLink(linksData)
-        .id(d => d.id)
-        .distance(d => {
-          if (d.isBridge) return 170;
-          if (d.source.isHub || d.target.isHub) return 210;
-          return 78;
-        })
-        .strength(d => d.isBridge ? 0.06 : 0.6)
-      )
-      .force("charge", d3.forceManyBody()
-        .strength(d => d.isHub ? -950 : (d.isBranch ? -520 : -240))
-      )
-      .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("collision", d3.forceCollide().radius(d => getNodeRadius(d) + 26));
-
-    const linkElements = container.append("g")
-      .selectAll("path")
-      .data(linksData)
-      .join("path")
-      .attr("class", "link")
-      .attr("stroke", d => d.isBridge ? "#525a70" : (CATEGORIES[d.target.category]?.color || "#6b7280"))
-      .attr("stroke-opacity", d => d.isBridge ? 0.22 : 0.4)
-      .attr("stroke-width", d => d.isBridge ? 1 : 1.5)
-      .attr("stroke-dasharray", d => d.isBridge ? "4,4" : "none");
-
-    const nodeElements = container.append("g")
-      .selectAll("g")
-      .data(nodesData)
-      .join("g")
-      .attr("class", "node")
-      .call(d3.drag()
-        .on("start", (event, d) => {
-          if (!event.active) simulation.alphaTarget(0.25).restart();
-          d.fx = d.x; d.fy = d.y;
-        })
-        .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
-        .on("end", (event, d) => {
-          if (!event.active) simulation.alphaTarget(0);
-          d.fx = null; d.fy = null;
-        })
-      );
-
-    // Mastered ring (emerald glow)
-    const masteredRings = nodeElements.append("circle")
-      .attr("class", "mastered-ring")
-      .attr("r", d => getNodeRadius(d) + 5)
-      .attr("fill", "none")
-      .attr("stroke", "#34d399")
-      .attr("stroke-width", 2)
-      .attr("opacity", 0)
-      .style("pointer-events", "none");
-
-    function refreshMasteredRings() {
-      masteredRings.attr("opacity", d => masteredSet.has(d.id) ? 0.85 : 0);
-    }
-
-    // Main node circle
-    nodeElements.append("circle")
-      .attr("r", d => getNodeRadius(d))
-      .attr("fill", d => CATEGORIES[d.category].color)
-      .attr("stroke", "#0c0d12")
-      .attr("stroke-width", d => d.isHub ? 3 : 2)
-      .style("filter", d => `url(#glow-${d.category})`);
-
-    nodeElements.append("text")
-      .text(d => d.label)
-      .attr("x", 0)
-      .attr("y", d => getNodeRadius(d) + 14)
-      .attr("text-anchor", "middle")
-      .attr("fill", d => (d.isHub || d.isBranch) ? "#ffffff" : "#d4d8e2")
-      .attr("font-size", d => d.isHub ? "14px" : (d.isBranch ? "12px" : "10px"))
-      .attr("font-weight", d => (d.isHub || d.isBranch) ? "700" : "500");
-
-    simulation.on("tick", () => {
-      linkElements.attr("d", d => {
-        const dx = d.target.x - d.source.x;
-        const dy = d.target.y - d.source.y;
-        const dr = Math.sqrt(dx * dx + dy * dy) * (d.isBridge ? 1.8 : 3.2);
-        return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
-      });
-      nodeElements.attr("transform", d => `translate(${d.x},${d.y})`);
-    });
-
-    nodeElements
-      .on("mouseenter", (_, d) => { if (!selectedNodeId) highlightNeighbors(d.id); })
-      .on("mouseleave", () => { if (!selectedNodeId) applyFiltersAndHighlight(); })
-      .on("click", (event, d) => { event.stopPropagation(); selectNode(d); });
-
-    // =========================================================================
-    // 6. STOP EVENT BUBBLING INSIDE SIDE PANEL & MODAL (CRITICAL TEXT COPY FIX)
-    // =========================================================================
-    ["detail-panel", "quiz-modal"].forEach(id => {
-      const el = document.getElementById(id);
-      ["mousedown", "mousemove", "mouseup", "pointerdown", "pointermove", "touchstart", "touchmove", "wheel", "click"].forEach(evt => {
-        el.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
-      });
-    });
-
-    // =========================================================================
-    // 7. FILTERING, SEARCH & CAMERA FOCUS
-    // =========================================================================
-    function matchesFilters(d) {
-      if (d.isHub) return true;
-      const catOk = activeCategory === "All" || d.category === activeCategory;
-      const diffOk = activeDifficulty === "All" || d.difficulty === activeDifficulty;
-      const q = searchQuery.trim().toLowerCase();
-      const searchOk = !q ||
-        d.label.toLowerCase().includes(q) ||
-        d.desc.toLowerCase().includes(q) ||
-        d.category.toLowerCase().includes(q);
-      return catOk && diffOk && searchOk;
-    }
-
-    function applyFiltersAndHighlight() {
-      const q = searchQuery.trim().toLowerCase();
-      const active = activeCategory !== "All" || activeDifficulty !== "All" || q.length > 0;
-      nodeElements.style("opacity", d => (!active || matchesFilters(d)) ? 1 : 0.14);
-      linkElements.attr("stroke-opacity", d => {
-        if (!active) return d.isBridge ? 0.22 : 0.4;
-        return (matchesFilters(d.source) && matchesFilters(d.target)) ? (d.isBridge ? 0.45 : 0.72) : 0.04;
-      });
-    }
-
-    function highlightNeighbors(nodeId) {
-      const neighbors = adjacency.get(nodeId) || new Set();
-      nodeElements.style("opacity", d => (d.id === nodeId || neighbors.has(d.id)) ? 1 : 0.14);
-      linkElements
-        .attr("stroke-opacity", d => (d.source.id === nodeId || d.target.id === nodeId) ? 0.92 : 0.04)
-        .attr("stroke-width", d => (d.source.id === nodeId || d.target.id === nodeId) ? 2.4 : 1.1);
-    }
-
-    function focusNode(node, scale = 1.35) {
-      const offsetX = window.innerWidth >= 640 ? -190 : 0;
-      const offsetY = window.innerWidth < 640 ? -height * 0.22 : 0;
-      const transform = d3.zoomIdentity
-        .translate(width / 2 + offsetX, height / 2 + offsetY)
-        .scale(scale)
-        .translate(-node.x, -node.y);
-      svg.transition().duration(600).ease(d3.easeCubicOut).call(zoom.transform, transform);
-    }
-
-    // =========================================================================
-    // 8. SIDE DETAIL DRAWER
-    // =========================================================================
-    const detailPanel = document.getElementById("detail-panel");
-    const noteTextarea = document.getElementById("personal-note");
-
-    function updateMasteredButton(nodeId) {
-      const btn = document.getElementById("toggle-mastered-btn");
-      const icon = document.getElementById("mastered-icon");
-      const text = document.getElementById("mastered-text");
-      const isMastered = masteredSet.has(nodeId);
-
-      if (isMastered) {
-        btn.className = "px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
-        icon.textContent = "✓";
-        text.textContent = "Mastered (+25 XP)";
-      } else {
-        btn.className = "px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-white/5 hover:bg-emerald-500/15 text-obsidian-text hover:text-emerald-300 border-white/15";
-        icon.textContent = "○";
-        text.textContent = "Mark as Mastered (+25 XP)";
-      }
-    }
-
-    function selectNode(node) {
-      selectedNodeId = node.id;
-      highlightNeighbors(node.id);
-      focusNode(node, window.innerWidth < 640 ? 1.15 : 1.35);
-
-      const gIdx = guidedList.findIndex(n => n.id === node.id);
-      if (gIdx !== -1) {
-        guideIndex = gIdx;
-        document.getElementById("guide-status").textContent = `Step ${gIdx + 1}/${guidedList.length} • ${node.difficulty}`;
-      }
-
-      const cat = CATEGORIES[node.category];
-      document.getElementById("detail-title").textContent = node.label;
-
-      const catBadge = document.getElementById("detail-category");
-      catBadge.textContent = cat.label;
-      catBadge.style.color = cat.color;
-      catBadge.style.borderColor = `${cat.color}55`;
-      catBadge.style.backgroundColor = `${cat.color}1a`;
-
-      const diffBadge = document.getElementById("detail-difficulty");
-      diffBadge.textContent = node.difficulty;
-      diffBadge.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${DIFFICULTY_STYLES[node.difficulty]}`;
-
-      document.getElementById("detail-desc").textContent = node.desc;
-      document.getElementById("detail-why").textContent = node.why;
-      document.getElementById("detail-example").textContent = node.example;
-      document.getElementById("detail-tip").textContent = node.tip;
-      document.getElementById("detail-mistake").textContent = node.mistake;
-
-      document.getElementById("research-google").href =
-        `https://www.google.com/search?q=${encodeURIComponent(node.label + " data analyst explained with examples")}`;
-
-      noteTextarea.value = personalNotes[node.id] || "";
-      updateMasteredButton(node.id);
-
-      const relatedContainer = document.getElementById("detail-related");
-      relatedContainer.innerHTML = "";
-      Array.from(adjacency.get(node.id) || []).forEach(nid => {
-        const n = nodesData.find(item => item.id === nid);
-        if (!n) return;
-        const btn = document.createElement("button");
-        btn.className = "px-2.5 py-1 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-obsidian-text hover:text-white flex items-center gap-1.5 transition";
-        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${CATEGORIES[n.category].color}"></span>${n.label}`;
-        btn.addEventListener("click", () => selectNode(n));
-        relatedContainer.appendChild(btn);
-      });
-
-      detailPanel.classList.remove("closed");
-    }
-
-    function closeDetailPanel() {
-      selectedNodeId = null;
-      detailPanel.classList.add("closed");
-      applyFiltersAndHighlight();
-    }
-
-    document.getElementById("close-panel").addEventListener("click", closeDetailPanel);
-
-    document.getElementById("toggle-mastered-btn").addEventListener("click", () => {
-      if (!selectedNodeId) return;
-      if (masteredSet.has(selectedNodeId)) {
-        masteredSet.delete(selectedNodeId);
-        showToast("Removed from Mastered");
-      } else {
-        masteredSet.add(selectedNodeId);
-        showToast("Mastered! +25 XP earned");
-      }
-      saveMastered();
-      updateMasteredButton(selectedNodeId);
-    });
-
-    // Auto-save personal notes
-    let noteTimeout;
-    noteTextarea.addEventListener("input", () => {
-      if (!selectedNodeId) return;
-      personalNotes[selectedNodeId] = noteTextarea.value;
-      saveNotes();
-      const status = document.getElementById("note-saved-status");
-      status.classList.remove("opacity-0");
-      clearTimeout(noteTimeout);
-      noteTimeout = setTimeout(() => status.classList.add("opacity-0"), 1200);
-    });
-
-    // Copy utility with fallback
-    function copyText(text, msg = "Copied to clipboard!") {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast(msg);
-      } catch (e) {
-        showToast("Select text and press Ctrl/Cmd+C");
-      }
-      document.body.removeChild(ta);
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.remove("opacity-0");
-      setTimeout(() => toast.classList.add("opacity-0"), 1800);
-    }
-
-    document.getElementById("copy-def").addEventListener("click", () => {
-      copyText(document.getElementById("detail-desc").textContent, "Definition copied!");
-    });
-    document.getElementById("copy-example").addEventListener("click", () => {
-      copyText(document.getElementById("detail-example").textContent, "Example copied!");
-    });
-    document.getElementById("copy-full-note").addEventListener("click", () => {
-      const node = nodesData.find(n => n.id === selectedNodeId);
-      if (!node) return;
-      const full = `# ${node.label} (${node.category} • ${node.difficulty})\n\n` +
-        `Explanation: ${node.desc}\n\n` +
-        `Why It Matters: ${node.why}\n\n` +
-        `Example:\n${node.example}\n\n` +
-        `Memory Tip: ${node.tip}\n\n` +
-        `Watchout: ${node.mistake}` +
-        (personalNotes[node.id] ? `\n\nMy Notes:\n${personalNotes[node.id]}` : "");
-      copyText(full, "Full note copied!");
-    });
-
-    // =========================================================================
-    // 9. CATEGORY PILLS, DIFFICULTY, SEARCH, SURPRISE ME, GUIDED PATH
-    // =========================================================================
-    const pillsContainer = document.getElementById("category-pills");
-
-    function renderCategoryPills() {
-      pillsContainer.innerHTML = "";
-      ["All", "SQL", "Statistics", "Business", "Data", "Python", "R", "Viz"].forEach(key => {
-        const isAll = key === "All";
-        const color = isAll ? "#a78bfa" : CATEGORIES[key].color;
-        const label = isAll ? "All Topics" : CATEGORIES[key].label;
-        const isActive = activeCategory === key;
-
-        let pctTag = "";
-        if (!isAll) {
-          const catNodes = nodesData.filter(n => n.category === key);
-          const catDone = catNodes.filter(n => masteredSet.has(n.id)).length;
-          pctTag = `<span class="opacity-65 text-[10px]">${Math.round((catDone / catNodes.length) * 100)}%</span>`;
-        }
-
-        const btn = document.createElement("button");
-        btn.className = `glass-panel shrink-0 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
-          isActive ? "text-white pill-active" : "text-obsidian-muted hover:text-white"
-        }`;
-        if (isActive) {
-          btn.style.borderColor = color;
-          btn.style.color = color;
-          btn.style.backgroundColor = `${color}22`;
-        }
-        btn.innerHTML = `${!isAll ? `<span class="w-2 h-2 rounded-full" style="background:${color}"></span>` : ""}${label} ${pctTag}`;
-        btn.addEventListener("click", () => {
-          activeCategory = key;
-          renderCategoryPills();
-          selectedNodeId = null;
-          detailPanel.classList.add("closed");
-          applyFiltersAndHighlight();
-        });
-        pillsContainer.appendChild(btn);
-      });
-    }
-
-    document.querySelectorAll(".diff-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeDifficulty = btn.dataset.level;
-        document.querySelectorAll(".diff-btn").forEach(b => {
-          b.className = "diff-btn px-2 py-1 rounded-lg text-[11px] font-medium text-obsidian-muted hover:text-white transition";
-        });
-        const activeClasses = {
-          "All": "bg-violet-500/20 text-violet-300 border border-violet-500/40",
-          "Beginner": "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
-          "Intermediate": "bg-amber-500/20 text-amber-300 border border-amber-500/40",
-          "Advanced": "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-        };
-        btn.className = `diff-btn px-2 py-1 rounded-lg text-[11px] font-medium transition ${activeClasses[activeDifficulty]}`;
-        applyFiltersAndHighlight();
-      });
-    });
-
+    const edgesLayer = document.getElementById("edges-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
     const searchInput = document.getElementById("search-input");
-    const clearSearch = document.getElementById("clear-search");
+    const domainFilter = document.getElementById("domain-filter");
+    const prepRole = document.getElementById("prep-role");
+    const prepTopic = document.getElementById("prep-topic");
+    const toastEl = document.getElementById("toast");
 
-    searchInput.addEventListener("input", () => {
-      searchQuery = searchInput.value;
-      clearSearch.classList.toggle("hidden", !searchQuery);
-      selectedNodeId = null;
-      applyFiltersAndHighlight();
-    });
-    searchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && searchQuery.trim()) {
-        const match = nodesData.find(d => !d.isHub && matchesFilters(d));
-        if (match) selectNode(match);
-      }
-    });
-    clearSearch.addEventListener("click", () => {
-      searchInput.value = ""; searchQuery = "";
-      clearSearch.classList.add("hidden");
-      applyFiltersAndHighlight();
-    });
-
-    // Surprise Me (prefer unmastered)
-    document.getElementById("surprise-btn").addEventListener("click", () => {
-      const pool = nodesData.filter(n => !n.isHub && !masteredSet.has(n.id));
-      const list = pool.length ? pool : nodesData.filter(n => !n.isHub);
-      const pick = list[Math.floor(Math.random() * list.length)];
-      if (pick) selectNode(pick);
-    });
-
-    // Guided Study Path
-    document.getElementById("guide-next").addEventListener("click", () => {
-      guideIndex = (guideIndex + 1) % guidedList.length;
-      selectNode(guidedList[guideIndex]);
-    });
-    document.getElementById("guide-prev").addEventListener("click", () => {
-      guideIndex = (guideIndex - 1 + guidedList.length) % guidedList.length;
-      selectNode(guidedList[guideIndex]);
-    });
-
-    // Zoom & Reset
-    document.getElementById("zoom-in").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.3));
-    document.getElementById("zoom-out").addEventListener("click", () => svg.transition().duration(250).call(zoom.scaleBy, 0.77));
-    document.getElementById("reset-view").addEventListener("click", () => {
-      closeDetailPanel();
-      activeCategory = "All"; activeDifficulty = "All"; searchInput.value = ""; searchQuery = "";
-      clearSearch.classList.add("hidden");
-      renderCategoryPills();
-      document.querySelector('.diff-btn[data-level="All"]').click();
-      svg.transition().duration(600).ease(d3.easeCubicOut).call(
-        zoom.transform,
-        d3.zoomIdentity.translate(width / 2, height / 2).scale(0.75).translate(-width / 2, -height / 2)
-      );
-    });
-
-    // =========================================================================
-    // 10. INTERACTIVE QUIZ & FLASHCARD MODE
-    // =========================================================================
-    const quizModal = document.getElementById("quiz-modal");
-    let quizMode = "mcq"; // "mcq" or "flash"
-    let quizScore = 0, quizStreak = 0, currentQuizNode = null, quizAnswered = false;
-
-    document.getElementById("open-quiz-btn").addEventListener("click", () => {
-      quizModal.classList.remove("hidden");
-      loadQuizQuestion();
-    });
-    document.getElementById("close-quiz-btn").addEventListener("click", () => quizModal.classList.add("hidden"));
-    document.getElementById("quiz-category").addEventListener("change", loadQuizQuestion);
-    document.getElementById("quiz-next-btn").addEventListener("click", loadQuizQuestion);
-
-    document.getElementById("mode-mcq").addEventListener("click", () => {
-      quizMode = "mcq";
-      document.getElementById("mode-mcq").className = "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40";
-      document.getElementById("mode-flash").className = "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white/5 text-obsidian-muted border border-white/10";
-      loadQuizQuestion();
-    });
-    document.getElementById("mode-flash").addEventListener("click", () => {
-      quizMode = "flash";
-      document.getElementById("mode-flash").className = "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40";
-      document.getElementById("mode-mcq").className = "flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white/5 text-obsidian-muted border border-white/10";
-      loadQuizQuestion();
-    });
-
-    function loadQuizQuestion() {
-      const cat = document.getElementById("quiz-category").value;
-      const pool = nodesData.filter(n => !n.isHub && (cat === "All" || n.category === cat));
-      currentQuizNode = pool[Math.floor(Math.random() * pool.length)];
-      quizAnswered = false;
-
-      document.getElementById("quiz-q-tag").textContent = CATEGORIES[currentQuizNode.category].label;
-      document.getElementById("quiz-q-tag").style.color = CATEGORIES[currentQuizNode.category].color;
-      document.getElementById("quiz-q-diff").textContent = currentQuizNode.difficulty;
-      document.getElementById("quiz-question").textContent = currentQuizNode.desc;
-      document.getElementById("quiz-feedback").textContent = "";
-
-      const optContainer = document.getElementById("quiz-options");
-      const flashArea = document.getElementById("flashcard-area");
-      const flashAnswer = document.getElementById("flashcard-answer");
-
-      if (quizMode === "mcq") {
-        optContainer.classList.remove("hidden");
-        flashArea.classList.add("hidden");
-
-        // Pick 3 distractors
-        const others = nodesData.filter(n => !n.isHub && n.id !== currentQuizNode.id);
-        const shuffled = others.sort(() => 0.5 - Math.random()).slice(0, 3);
-        const choices = [...shuffled, currentQuizNode].sort(() => 0.5 - Math.random());
-
-        optContainer.innerHTML = "";
-        choices.forEach(choice => {
-          const btn = document.createElement("button");
-          btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-medium text-white transition";
-          btn.textContent = choice.label;
-          btn.addEventListener("click", () => {
-            if (quizAnswered) return;
-            quizAnswered = true;
-            if (choice.id === currentQuizNode.id) {
-              btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-500 text-xs sm:text-sm font-semibold text-emerald-200";
-              quizScore += 10; quizStreak += 1;
-              document.getElementById("quiz-feedback").textContent = `Correct! Tip: ${currentQuizNode.tip}`;
-              document.getElementById("quiz-feedback").className = "text-xs font-semibold mt-3 text-emerald-300";
-            } else {
-              btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-rose-500/25 border border-rose-500 text-xs sm:text-sm font-semibold text-rose-200";
-              quizStreak = 0;
-              document.getElementById("quiz-feedback").textContent = `Not quite — it's "${currentQuizNode.label}".`;
-              document.getElementById("quiz-feedback").className = "text-xs font-semibold mt-3 text-rose-300";
-            }
-            document.getElementById("quiz-score").textContent = quizScore;
-            document.getElementById("quiz-streak").textContent = quizStreak;
-          });
-          optContainer.appendChild(btn);
-        });
-      } else {
-        optContainer.classList.add("hidden");
-        flashArea.classList.remove("hidden");
-        flashAnswer.classList.add("hidden");
-        document.getElementById("flash-term").textContent = currentQuizNode.label;
-        document.getElementById("flash-tip").textContent = `Memory Tip: ${currentQuizNode.tip}`;
-        document.getElementById("flash-example").textContent = currentQuizNode.example;
-      }
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
     }
 
-    document.getElementById("reveal-flash-btn").addEventListener("click", () => {
-      document.getElementById("flashcard-answer").classList.remove("hidden");
-    });
+    function updatePills() {
+      const xp = mastered.size * 50 + practiced.size * 25;
+      document.getElementById("xp-pill").textContent = `XP: ${xp}`;
+      document.getElementById("prep-pill").textContent = `Drills: ${practiced.size}/${DRILLS.length}`;
+    }
 
-    document.getElementById("quiz-jump-node").addEventListener("click", () => {
-      if (currentQuizNode) {
-        quizModal.classList.add("hidden");
-        selectNode(currentQuizNode);
-      }
-    });
-
-    // Resize & Boot
-    window.addEventListener("resize", () => {
-      width = window.innerWidth; height = window.innerHeight;
-      simulation.force("center", d3.forceCenter(width / 2, height / 2)).alpha(0.25).restart();
-    });
-
-    window.addEventListener("load", () => {
-      updateProgressUI();
-      const initialScale = window.innerWidth < 640 ? 0.45 : 0.72;
-      svg.call(
-        zoom.transform,
-        d3.zoomIdentity.translate(width / 2, height / 2).scale(initialScale).translate(-width / 2, -height / 2)
+    function renderGraph() {
+      const q = searchInput.value.trim().toLowerCase();
+      const dom = domainFilter.value;
+      const visibleIds = new Set(
+        NODES.filter(n =>
+          (dom === "all" || n.domain === dom) &&
+          (!q || n.label.toLowerCase().includes(q) || n.summary.toLowerCase().includes(q) || n.domain.toLowerCase().includes(q))
+        ).map(n => n.id)
       );
+
+      edgesLayer.innerHTML = EDGES.map(([a, b]) => {
+        if (!visibleIds.has(a) && !visibleIds.has(b)) return "";
+        const na = NODES.find(n => n.id === a);
+        const nb = NODES.find(n => n.id === b);
+        const active = a === selectedNodeId || b === selectedNodeId;
+        return `<line class="edge ${active ? "active" : ""}" x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" />`;
+      }).join("");
+
+      nodesLayer.innerHTML = NODES.map(n => {
+        const dim = !visibleIds.has(n.id) ? "opacity:0.2;" : "";
+        const sel = n.id === selectedNodeId ? "selected" : "";
+        const doneRing = mastered.has(n.id) ? `<circle cx="${n.x}" cy="${n.y}" r="26" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3" />` : "";
+        return `
+          <g class="node-g ${sel}" style="${dim}" data-id="${n.id}">
+            ${doneRing}
+            <circle class="node-circle" cx="${n.x}" cy="${n.y}" r="21" fill="${n.color}" />
+            <text class="node-label" x="${n.x}" y="${n.y + 37}">${n.label}</text>
+          </g>
+        `;
+      }).join("");
+
+      nodesLayer.querySelectorAll(".node-g").forEach(g => {
+        g.addEventListener("click", () => {
+          selectedNodeId = g.dataset.id;
+          renderGraph();
+          renderNodeDetail();
+        });
+      });
+    }
+
+    function renderNodeDetail() {
+      const node = NODES.find(n => n.id === selectedNodeId) || NODES[0];
+      const isMastered = mastered.has(node.id);
+      const relatedDrills = DRILLS.filter(d => d.nodeId === node.id);
+
+      document.getElementById("node-detail").innerHTML = `
+        <div class="card">
+          <div class="meta">
+            <span>${node.domain}</span>
+            <span>${isMastered ? "Mastered (+50 XP)" : "In Progress"}</span>
+          </div>
+          <h2>${node.label}</h2>
+          <p>${node.summary}</p>
+          <pre id="node-snippet">${node.snippet}</pre>
+          <div class="row">
+            <button id="copy-snippet-btn" type="button">Copy Snippet</button>
+            <button id="master-btn" class="${isMastered ? "done" : "primary"}" type="button">
+              ${isMastered ? "Mastered" : "Mark Mastered"}
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="meta"><span>Linked Interview Drills (${relatedDrills.length})</span></div>
+          ${relatedDrills.map(d => `
+            <div style="margin-bottom:8px;">
+              <p class="muted" style="margin-bottom:4px;">[${d.level}] ${d.q}</p>
+              <button class="tag-btn" data-drill="${d.id}" type="button">Practice This Question</button>
+            </div>
+          `).join("") || `<p class="muted">No linked drills.</p>`}
+        </div>
+      `;
+
+      document.getElementById("copy-snippet-btn").onclick = async () => {
+        await navigator.clipboard?.writeText(node.snippet);
+        toast("Copied snippet");
+      };
+      document.getElementById("master-btn").onclick = () => {
+        if (mastered.has(node.id)) mastered.delete(node.id);
+        else mastered.add(node.id);
+        localStorage.setItem(STORE_MASTERY, JSON.stringify([...mastered]));
+        updatePills();
+        renderGraph();
+        renderNodeDetail();
+      };
+      document.querySelectorAll("[data-drill]").forEach(btn => {
+        btn.onclick = () => {
+          const idx = DRILLS.findIndex(d => d.id === btn.dataset.drill);
+          if (idx >= 0) {
+            prepRole.value = "all";
+            prepTopic.value = "all";
+            drillIndex = idx;
+            showAnswer = false;
+            switchTab("prep-pane");
+            renderPrepDetail();
+          }
+        };
+      });
+    }
+
+    function filteredDrills() {
+      const r = prepRole.value;
+      const t = prepTopic.value;
+      const q = searchInput.value.trim().toLowerCase();
+      return DRILLS.filter(d =>
+        (r === "all" || d.role === r || d.role === "all") &&
+        (t === "all" || d.topic === t) &&
+        (!q || d.q.toLowerCase().includes(q) || d.topic.toLowerCase().includes(q))
+      );
+    }
+
+    function renderPrepDetail() {
+      const list = filteredDrills();
+      const wrap = document.getElementById("prep-detail");
+      if (!list.length) {
+        wrap.innerHTML = `<div class="card"><p class="muted">No interview drills match the current filter.</p></div>`;
+        return;
+      }
+      drillIndex = drillIndex % list.length;
+      const d = list[drillIndex];
+      const isDone = practiced.has(d.id);
+
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="meta">
+            <span>${d.topic} · ${d.role.toUpperCase()} · ${d.level}</span>
+            <span>${isDone ? "Practiced" : "Unpracticed"}</span>
+          </div>
+          <h2>Scenario Drill</h2>
+          <p>${d.q}</p>
+          <div class="row">
+            <button id="toggle-ans-btn" type="button">${showAnswer ? "Hide Answer" : "Show Answer"}</button>
+            <button id="practiced-btn" class="${isDone ? "done" : "primary"}" type="button">
+              ${isDone ? "Practiced (+25 XP)" : "Mark Practiced"}
+            </button>
+            <button id="next-drill-btn" type="button">Next</button>
+          </div>
+          ${showAnswer ? `
+            <div class="answer-box">
+              <div class="good">Strong Answer Structure</div>
+              <p>${d.a}</p>
+              <div class="bad">Common Trap / Red Flag</div>
+              <p style="margin-bottom:0;">${d.trap}</p>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      document.getElementById("toggle-ans-btn").onclick = () => { showAnswer = !showAnswer; renderPrepDetail(); };
+      document.getElementById("practiced-btn").onclick = () => {
+        if (practiced.has(d.id)) practiced.delete(d.id);
+        else practiced.add(d.id);
+        localStorage.setItem(STORE_DRILLS, JSON.stringify([...practiced]));
+        updatePills();
+        renderPrepDetail();
+      };
+      document.getElementById("next-drill-btn").onclick = () => {
+        drillIndex = (drillIndex + 1) % list.length;
+        showAnswer = false;
+        renderPrepDetail();
+      };
+    }
+
+    function switchTab(targetId) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === targetId));
+      document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === targetId));
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => switchTab(tab.dataset.tab));
     });
+    searchInput.addEventListener("input", () => { renderGraph(); renderPrepDetail(); });
+    domainFilter.addEventListener("change", () => {
+      const dom = domainFilter.value;
+      if (dom !== "all") {
+        prepTopic.value = dom;
+        drillIndex = 0;
+        showAnswer = false;
+      }
+      renderGraph();
+      renderPrepDetail();
+    });
+    prepRole.addEventListener("change", () => { drillIndex = 0; showAnswer = false; renderPrepDetail(); });
+    prepTopic.addEventListener("change", () => { drillIndex = 0; showAnswer = false; renderPrepDetail(); });
+    document.getElementById("prep-random-btn").addEventListener("click", () => {
+      const list = filteredDrills();
+      if (list.length > 1) {
+        let next = Math.floor(Math.random() * list.length);
+        if (next === drillIndex) next = (drillIndex + 1) % list.length;
+        drillIndex = next;
+      }
+      showAnswer = false;
+      renderPrepDetail();
+    });
+    document.getElementById("reset-view-btn").addEventListener("click", () => {
+      searchInput.value = "";
+      domainFilter.value = "all";
+      prepRole.value = "all";
+      prepTopic.value = "all";
+      selectedNodeId = NODES[0].id;
+      drillIndex = 0;
+      showAnswer = false;
+      updatePills();
+      renderGraph();
+      renderNodeDetail();
+      renderPrepDetail();
+      toast("Reset filters");
+    });
+
+    updatePills();
+    renderGraph();
+    renderNodeDetail();
+    renderPrepDetail();
   </script>
 </body>
 </html>
