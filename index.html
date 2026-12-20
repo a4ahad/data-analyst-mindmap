@@ -231,6 +231,10 @@
           <span>Surprise Me</span>
         </button>
 
+        <button id="open-dash-btn" class="glass-panel px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold text-fuchsia-300 hover:bg-fuchsia-500/20 border-fuchsia-500/30 flex items-center gap-1.5 transition active:scale-95">
+          <span>Progress</span>
+        </button>
+
         <!-- Difficulty Filters -->
         <div class="glass-panel rounded-xl p-0.5 flex items-center gap-0.5 shadow-lg" id="difficulty-filters">
           <button data-level="All" class="diff-btn px-2 py-1 rounded-lg text-[11px] font-medium bg-violet-500/20 text-violet-300 border border-violet-500/40 transition">All</button>
@@ -325,6 +329,15 @@
       <section class="bg-cyan-500/10 border border-cyan-500/25 rounded-xl p-3.5">
         <h3 class="text-[11px] uppercase tracking-wider font-semibold text-cyan-300 mb-1">Why It Matters (Real World)</h3>
         <p id="detail-why" class="text-xs sm:text-sm text-cyan-50/90 leading-relaxed"></p>
+      </section>
+
+      <!-- Visual Explainer -->
+      <section>
+        <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted mb-1.5">Visual Explainer</h3>
+        <div class="bg-[#08090d] border border-white/10 rounded-xl p-3">
+          <div id="visual-box"></div>
+          <p id="visual-cap" class="text-[11px] text-obsidian-muted leading-relaxed mt-2"></p>
+        </div>
       </section>
 
       <!-- Concrete Example / Code Snippet -->
@@ -496,6 +509,30 @@
       <div class="p-4 border-t border-white/10 flex items-center justify-between">
         <button id="quiz-jump-node" class="text-xs text-cyan-300 hover:text-cyan-200 font-medium">View on Graph →</button>
         <button id="quiz-next-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">Next Question →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress Dashboard Modal -->
+  <div id="dash-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl border border-fuchsia-500/30 w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Your Progress</h2>
+        <button id="close-dash-btn" class="p-1.5 rounded-lg text-obsidian-muted hover:text-white hover:bg-white/10">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4">
+        <div class="flex items-center gap-4">
+          <div id="dash-ring" class="relative w-24 h-24 shrink-0"></div>
+          <div class="text-xs space-y-1">
+            <p id="dash-weak" class="text-amber-300 font-semibold"></p>
+            <p id="dash-prep" class="text-emerald-300"></p>
+          </div>
+        </div>
+        <div id="dash-bars" class="space-y-3"></div>
+        <div>
+          <h3 class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted mb-2">Study next</h3>
+          <div id="dash-next" class="space-y-1.5"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1938,5 +1975,234 @@
 })();
 
   </script>
+<script>
+// =========================================================================
+// VISUAL EXPLAINERS + PROGRESS DASHBOARD (added module)
+// =========================================================================
+(() => {
+  const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || '#cbd0de'}" font-size="${o.s || 10}" text-anchor="${o.a || 'middle'}" font-weight="${o.w || 500}">${s}</text>`;
+  const r = (x, y, w, h, f, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 5}" fill="${f}" ${o.st ? `stroke="${o.st}" stroke-width="1.2"` : ''} opacity="${o.op ?? 1}"/>`;
+  const ln = (x1, y1, x2, y2, c = '#434a62', w = 1.5, d = '', arrow = false) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${d ? `stroke-dasharray="${d}"` : ''} ${arrow ? 'marker-end="url(#arr)"' : ''}/>`;
+  const wrap = (inner, h = 150) => `<svg viewBox="0 0 360 ${h}" class="w-full" xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d93a6"/></marker></defs>${inner}</svg>`;
+  const V = { A: '#38bdf8', B: '#fbbf24', C: '#fb7185', G: '#34d399', P: '#a78bfa' };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // ---------- SQL ----------
+  const venn = (cx, cy, mode, label, k) => {
+    const d = 16, R = 26;
+    const A = `<circle cx="${cx - d}" cy="${cy}" r="${R}"/>`, B = `<circle cx="${cx + d}" cy="${cy}" r="${R}"/>`;
+    let f = '';
+    if (mode === 'inner') f = `<clipPath id="cp${k}">${B}</clipPath><circle cx="${cx - d}" cy="${cy}" r="${R}" clip-path="url(#cp${k})" fill="${V.A}" opacity=".8"/>`;
+    if (mode === 'left') f = `<circle cx="${cx - d}" cy="${cy}" r="${R}" fill="${V.A}" opacity=".7"/>`;
+    if (mode === 'right') f = `<circle cx="${cx + d}" cy="${cy}" r="${R}" fill="${V.A}" opacity=".7"/>`;
+    if (mode === 'full') f = `<circle cx="${cx - d}" cy="${cy}" r="${R}" fill="${V.A}" opacity=".7"/><circle cx="${cx + d}" cy="${cy}" r="${R}" fill="${V.A}" opacity=".7"/>`;
+    return `${f}<g fill="none" stroke="#8d93a6" stroke-width="1.5">${A}${B}</g>${t(cx - d, cy + 4, 'A', { s: 9, c: '#fff' })}${t(cx + d, cy + 4, 'B', { s: 9, c: '#fff' })}${t(cx, cy + 46, label, { s: 9.5, w: 700 })}`;
+  };
+  const sqlJoins = () => ({ svg: wrap(venn(47, 62, 'inner', 'INNER', 1) + venn(132, 62, 'left', 'LEFT', 2) + venn(217, 62, 'right', 'RIGHT', 3) + venn(302, 62, 'full', 'FULL OUTER', 4)), cap: 'Blue = rows kept. INNER keeps only matches; LEFT keeps all of A; FULL keeps everything.' });
+
+  const sqlGroup = () => {
+    const cols = [V.A, V.B, V.A, V.C, V.B, V.A];
+    let s = t(65, 14, 'raw rows', { s: 9, c: '#8d93a6' }) + t(270, 14, 'GROUP BY city', { s: 9, c: '#8d93a6' });
+    cols.forEach((c, i) => { s += r(20, 24 + i * 19, 90, 15, c, { op: .75 }); });
+    s += ln(125, 80, 175, 80, '#8d93a6', 2, '', true);
+    [[V.A, 3, 'Toronto'], [V.B, 2, 'Ottawa'], [V.C, 1, 'Calgary']].forEach(([c, n, name], i) => {
+      s += r(190, 36 + i * 30, n * 38, 22, c, { op: .85 }) + t(196 + n * 38, 51 + i * 30, `${n}`, { a: 'start', c: '#fff', w: 700 }) + t(190, 32 + i * 30, name, { a: 'start', s: 8.5, c: '#8d93a6' });
+    });
+    return { svg: wrap(s, 148), cap: 'Many raw rows collapse into one summary row per group. HAVING then filters those summary bars.' };
+  };
+
+  const sqlWindow = () => {
+    const sales = [4, 7, 5, 9, 6]; let run = 0; const tot = sales.map(v => (run += v));
+    let s = ln(25, 120, 345, 120, '#434a62', 1);
+    const pts = [];
+    sales.forEach((v, i) => {
+      const x = 45 + i * 60, h = v * 7;
+      s += r(x, 120 - h, 32, h, V.A, { op: .75 }) + t(x + 16, 134, `Day ${i + 1}`, { s: 8.5, c: '#8d93a6' }) + t(x + 16, 116 - h, v, { s: 9, c: '#fff' });
+      pts.push(`${x + 16},${120 - tot[i] * 3.2}`);
+    });
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${V.B}" stroke-width="2.2"/>` + pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3.5" fill="${V.B}"/>`).join('');
+    s += r(30, 8, 8, 8, V.A) + t(42, 15, 'sales (every row kept)', { a: 'start', s: 8.5 }) + r(170, 8, 8, 8, V.B) + t(182, 15, 'SUM(sales) OVER (ORDER BY day)', { a: 'start', s: 8.5 });
+    return { svg: wrap(s, 142), cap: 'Rows are never collapsed: each day keeps its own bar while the line accumulates across neighbours.' };
+  };
+
+  const sqlUnion = () => {
+    let s = t(90, 16, 'JOIN: side by side', { s: 9.5, w: 700 }) + t(270, 16, 'UNION: stacked', { s: 9.5, w: 700 });
+    s += r(35, 34, 40, 56, V.A, { op: .75 }) + t(90, 66, '+', { s: 16 }) + r(105, 34, 40, 56, V.B, { op: .75 }) + t(55, 110, 'more columns', { s: 8.5, c: '#8d93a6' }) + t(125, 110, 'more columns', { s: 8.5, c: '#8d93a6' });
+    s += r(225, 30, 90, 26, V.A, { op: .75 }) + r(225, 60, 90, 26, V.B, { op: .75 }) + t(270, 104, 'more rows', { s: 8.5, c: '#8d93a6' }) + ln(180, 24, 180, 120, '#262a38', 1, '3 3');
+    return { svg: wrap(s, 126), cap: 'JOIN widens a table (columns). UNION lengthens it (rows).' };
+  };
+
+  // ---------- Statistics ----------
+  const pdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const gx = x => 20 + (x + 4) * 40, gy = p => 112 - p / 0.399 * 88;
+  const area = (lo, hi, fill, op) => {
+    let p = `M${gx(lo)},112`; for (let x = lo; x <= hi + 1e-9; x += .05) p += ` L${gx(x).toFixed(1)},${gy(pdf(x)).toFixed(1)}`;
+    return `<path d="${p} L${gx(hi)},112Z" fill="${fill}" opacity="${op}"/>`;
+  };
+  const curveLine = () => { let p = ''; for (let x = -4; x <= 4.001; x += .05) p += `${p ? 'L' : 'M'}${gx(x).toFixed(1)},${gy(pdf(x)).toFixed(1)}`; return `<path d="${p}" fill="none" stroke="#e4e6ee" stroke-width="2"/>`; };
+  const axis = () => ln(20, 112, 340, 112, '#434a62', 1) + [-3, -2, -1, 0, 1, 2, 3].map(k => t(gx(k), 124, k === 0 ? 'μ' : (k > 0 ? '+' : '−') + Math.abs(k) + 'σ', { s: 8.5, c: '#8d93a6' })).join('');
+  const statNormal = () => ({
+    svg: wrap(area(-3, 3, V.C, .25) + area(-2, 2, V.C, .35) + area(-1, 1, V.C, .5) + curveLine() + axis() + t(180, 70, '68%', { s: 12, w: 700, c: '#fff' }) + t(180, 140, '±1σ = 68%   •   ±2σ = 95%   •   ±3σ = 99.7%', { s: 9, c: '#fda4af' }), 148),
+    cap: 'The 68–95–99.7 rule: almost all values sit within 3 standard deviations of the mean.'
+  });
+  const statP = () => ({
+    svg: wrap(area(-4, -1.96, V.C, .75) + area(1.96, 4, V.C, .75) + curveLine() + axis() + t(180, 70, 'Fail to reject H₀', { s: 10, w: 700, c: '#fff' }) + t(52, 96, 'α/2 = 2.5%', { s: 8.5, c: '#fda4af' }) + t(308, 96, 'α/2 = 2.5%', { s: 8.5, c: '#fda4af' }) + t(180, 140, 'Red tails = “too extreme to be luck” → p < 0.05 → reject H₀', { s: 9, c: '#fda4af' }), 148),
+    cap: 'A p-value is the chance of seeing a result at least this extreme if nothing is really going on.'
+  });
+  const statSkew = () => {
+    const panel = (ox, kind, label) => {
+      const f = x => kind === 'sym' ? pdf((x - 3) * 1.1) / 0.399 * 0.9 : (x * Math.exp(-x)) / 0.368;
+      const g = x => kind === 'left' ? f(6 - x) : f(x);
+      let p = ''; for (let x = 0; x <= 6.001; x += .1) { const v = g(x); p += `${p ? 'L' : 'M'}${(ox + x * 16).toFixed(1)},${(96 - v * 60).toFixed(1)}`; }
+      const pos = kind === 'sym' ? [3, 3, 3] : kind === 'right' ? [1, 1.68, 2] : [5, 4.32, 4];
+      const cs = ['#38bdf8', '#fbbf24', '#fb7185'];
+      let m = pos.map((x, i) => ln(ox + x * 16 + (kind === 'sym' ? (i - 1) * 0 : 0), 30, ox + x * 16, 96, cs[i], 1.6, '3 2')).join('');
+      return `<path d="${p}" fill="none" stroke="#e4e6ee" stroke-width="2"/>${m}${ln(ox, 96, ox + 96, 96, '#434a62', 1)}${t(ox + 48, 114, label, { s: 9.5, w: 700 })}`;
+    };
+    const lg = r(40, 128, 8, 8, '#38bdf8') + t(52, 135, 'mode', { a: 'start', s: 8.5 }) + r(110, 128, 8, 8, '#fbbf24') + t(122, 135, 'median', { a: 'start', s: 8.5 }) + r(190, 128, 8, 8, '#fb7185') + t(202, 135, 'mean', { a: 'start', s: 8.5 });
+    return { svg: wrap(panel(10, 'left', 'Left skew') + panel(132, 'sym', 'Symmetric') + panel(254, 'right', 'Right skew') + lg, 146), cap: 'In right-skewed data (like salaries) the mean gets dragged above the median by the long tail.' };
+  };
+  const statCorr = () => {
+    seed = 11;
+    const panel = (ox, slope, label) => {
+      let s = r(ox, 14, 100, 90, 'none', { st: '#262a38', rx: 6 });
+      for (let i = 0; i < 16; i++) { const x = rnd(); const y = slope === 0 ? rnd() : (slope > 0 ? x : 1 - x) * .85 + .075 + (rnd() - .5) * (Math.abs(slope) === 1 ? .22 : 0); s += `<circle cx="${ox + 8 + x * 84}" cy="${98 - y * 78}" r="3" fill="${slope > 0 ? V.G : slope < 0 ? V.C : '#8d93a6'}" opacity=".85"/>`; }
+      if (slope) s += ln(ox + 8, slope > 0 ? 90 : 28, ox + 92, slope > 0 ? 28 : 90, '#e4e6ee', 1.2, '4 3');
+      return s + t(ox + 50, 122, label, { s: 9.5, w: 700 });
+    };
+    return { svg: wrap(panel(8, 1, 'r ≈ +0.9') + panel(130, 0, 'r ≈ 0') + panel(252, -1, 'r ≈ −0.9'), 134), cap: 'Correlation measures a linear relationship, from −1 to +1. It never proves one thing causes the other.' };
+  };
+  const statErrors = () => {
+    let s = t(160, 16, 'Reject H₀', { s: 9.5, w: 700 }) + t(260, 16, 'Keep H₀', { s: 9.5, w: 700 }) + t(60, 56, 'H₀ is TRUE', { s: 9.5, w: 700 }) + t(60, 108, 'H₀ is FALSE', { s: 9.5, w: 700 });
+    s += r(110, 24, 100, 62, V.C, { op: .3, st: V.C }) + t(160, 50, 'Type I', { s: 11, w: 800, c: '#fda4af' }) + t(160, 66, 'false alarm (α)', { s: 8.5 });
+    s += r(214, 24, 100, 62, V.G, { op: .22, st: V.G }) + t(264, 58, 'Correct', { s: 10, w: 700, c: '#6ee7b7' });
+    s += r(110, 90, 100, 62, V.G, { op: .22, st: V.G }) + t(160, 118, 'Correct', { s: 10, w: 700, c: '#6ee7b7' }) + t(160, 134, 'power = 1 − β', { s: 8.5 });
+    s += r(214, 90, 100, 62, V.B, { op: .3, st: V.B }) + t(264, 116, 'Type II', { s: 11, w: 800, c: '#fcd34d' }) + t(264, 132, 'missed it (β)', { s: 8.5 });
+    return { svg: wrap(s, 160), cap: 'Type I = convicting an innocent person. Type II = letting a guilty person walk.' };
+  };
+  const statCI = () => {
+    seed = 5; let s = ln(180, 10, 180, 128, '#a78bfa', 1.5, '4 3') + t(180, 140, 'true mean', { s: 8.5, c: '#c4b5fd' });
+    const off = [-18, 24, -6, 62, 10, -30, 4, 18];
+    off.forEach((o, i) => { const y = 20 + i * 14, m = 180 + o, hw = 34, miss = Math.abs(o) > hw; const c = miss ? V.C : V.G; s += ln(m - hw, y, m + hw, y, c, 2.2) + `<circle cx="${m}" cy="${y}" r="3" fill="${c}"/>`; });
+    s += t(300, 98, 'misses', { s: 9, c: '#fda4af' }) + t(300, 84, '↑', { s: 12, c: '#fda4af' });
+    return { svg: wrap(s, 148), cap: '“95% confident” means: repeat the study many times and ~95% of the intervals capture the true value.' };
+  };
+  const statAB = () => {
+    let s = ln(40, 112, 330, 112, '#434a62', 1);
+    [[110, 4.1, V.A, 'A (control)'], [240, 4.8, V.G, 'B (variant)']].forEach(([x, v, c, n]) => { const h = v * 18; s += r(x - 30, 112 - h, 60, h, c, { op: .75 }) + ln(x, 112 - h - 9, x, 112 - h + 9, '#fff', 1.8) + ln(x - 6, 112 - h - 9, x + 6, 112 - h - 9, '#fff', 1.8) + ln(x - 6, 112 - h + 9, x + 6, 112 - h + 9, '#fff', 1.8) + t(x, 126, n, { s: 9 }) + t(x, 112 - h / 2 + 4, v + '%', { s: 12, w: 700, c: '#fff' }); });
+    s += t(180, 14, 'Conversion rate ± 95% CI', { s: 9.5, w: 700 });
+    return { svg: wrap(s, 136), cap: 'Don’t just compare the bar heights: check whether the error bars overlap, the p-value, and the planned sample size.' };
+  };
+
+  // ---------- Business ----------
+  const bizFunnel = () => {
+    const st = [['Visit', 10000, 300], ['Sign up', 3200, 210], ['Trial', 1400, 130], ['Paid', 420, 70]];
+    const cols = [V.A, V.P, V.B, V.G]; let s = '';
+    st.forEach(([n, v, w], i) => {
+      const nw = i < 3 ? st[i + 1][2] : w - 24, y = 12 + i * 34, x1 = 180 - w / 2, x2 = 180 + w / 2, x3 = 180 + nw / 2, x4 = 180 - nw / 2;
+      s += `<polygon points="${x1},${y} ${x2},${y} ${x3},${y + 30} ${x4},${y + 30}" fill="${cols[i]}" opacity=".7"/>` + t(180, y + 19, `${n}  ${v.toLocaleString()}`, { s: 10, w: 700, c: '#fff' });
+      if (i) s += t(342, y - 4, Math.round(v / st[i - 1][1] * 100) + '%', { s: 9, c: '#fcd34d', a: 'end' });
+    });
+    return { svg: wrap(s, 150), cap: 'Each step shows the drop-off. The biggest leak (lowest % between stages) is where to dig first.' };
+  };
+  const bizCohort = () => {
+    const rows = [[100, 62, 48, 41, 37], [100, 66, 52, 44], [100, 60, 47], [100, 64], [100]];
+    let s = ['M0', 'M1', 'M2', 'M3', 'M4'].map((m, j) => t(100 + j * 48, 18, m, { s: 9, c: '#8d93a6' })).join('');
+    rows.forEach((row, i) => {
+      s += t(60, 42 + i * 22, ['Jan', 'Feb', 'Mar', 'Apr', 'May'][i] + ' cohort', { a: 'end', s: 9, c: '#8d93a6' });
+      row.forEach((v, j) => { s += r(78 + j * 48, 28 + i * 22, 44, 18, '#2dd4bf', { op: Math.max(.12, v / 100 * .9), rx: 4 }) + t(100 + j * 48, 41 + i * 22, v + '%', { s: 9, c: '#fff', w: 600 }); });
+    });
+    return { svg: wrap(s, 146), cap: 'Rows = signup month, columns = months since signup. Fading colours show customers drifting away.' };
+  };
+  const bizChurn = () => {
+    let p = '', a = '';
+    for (let m = 0; m <= 12; m++) { const x = 40 + m * 24, y = 110 - Math.pow(.95, m) * 90; p += `${p ? 'L' : 'M'}${x},${y.toFixed(1)}`; if (m % 3 === 0) a += t(x, 126, `M${m}`, { s: 8.5, c: '#8d93a6' }) + t(x, y - 8, Math.round(Math.pow(.95, m) * 100) + '%', { s: 9, c: '#fff', w: 600 }); }
+    return { svg: wrap(`<path d="${p} L328,110 L40,110Z" fill="${V.C}" opacity=".2"/><path d="${p}" fill="none" stroke="${V.C}" stroke-width="2.4"/>${ln(40, 110, 330, 110, '#434a62', 1)}${a}`, 140), cap: 'Just 5% monthly churn quietly removes almost half of your customers within a year.' };
+  };
+
+  // ---------- Data ----------
+  const dataStar = () => {
+    const box = (x, y, w, h, n, c, big) => r(x, y, w, h, c, { op: big ? .85 : .55 }) + t(x + w / 2, y + h / 2 + 4, n, { s: big ? 11 : 9.5, w: 700, c: '#fff' });
+    let s = [[110, 40], [110, 110], [250, 40], [250, 110]].map(() => '').join('');
+    s += ln(120, 62, 90, 40, '#8d93a6') + ln(240, 62, 270, 40, '#8d93a6') + ln(120, 90, 90, 112, '#8d93a6') + ln(240, 90, 270, 112, '#8d93a6');
+    s += box(20, 14, 100, 30, 'dim_date', V.A) + box(240, 14, 100, 30, 'dim_product', V.B) + box(20, 108, 100, 30, 'dim_customer', V.P) + box(240, 108, 100, 30, 'dim_store', V.C) + box(122, 56, 116, 40, 'fact_sales', V.G, true);
+    s += t(180, 112, 'qty • revenue', { s: 8.5, c: '#d1fae5' }).replace('y="112"', 'y="91"');
+    return { svg: wrap(s, 148), cap: 'One central fact table (numbers) surrounded by dimension tables (who / what / when / where).' };
+  };
+  const dataETL = () => {
+    const bx = (x, n, sub, c) => r(x, 36, 98, 62, c, { op: .5, st: c }) + t(x + 49, 62, n, { s: 12, w: 800, c: '#fff' }) + t(x + 49, 80, sub, { s: 8.5 });
+    return { svg: wrap(bx(14, 'Extract', 'APIs • CSV • DBs', V.A) + ln(114, 67, 130, 67, '#8d93a6', 2, '', true) + bx(131, 'Transform', 'clean • join • dedupe', V.B) + ln(231, 67, 247, 67, '#8d93a6', 2, '', true) + bx(248, 'Load', 'warehouse • BI', V.G) + t(180, 126, 'ELT flips the order: load raw data first, transform inside the warehouse', { s: 8.5, c: '#8d93a6' }), 138), cap: 'Raw data → trustworthy tables that dashboards can read.' };
+  };
+
+  // ---------- Viz ----------
+  const vizBox = () => {
+    const y = 66, s0 = ln(50, y, 120, y, '#e4e6ee', 1.6) + ln(230, y, 295, y, '#e4e6ee', 1.6) + ln(50, y - 10, 50, y + 10, '#e4e6ee', 1.6) + ln(295, y - 10, 295, y + 10, '#e4e6ee', 1.6);
+    let s = s0 + r(120, y - 24, 110, 48, V.G, { op: .45, st: V.G, rx: 3 }) + ln(168, y - 24, 168, y + 24, '#fff', 2.6) + `<circle cx="330" cy="${y}" r="3.5" fill="${V.C}"/>`;
+    s += t(50, 106, 'min', { s: 9 }) + t(120, 106, 'Q1', { s: 9 }) + t(168, 106, 'median', { s: 9, w: 700 }) + t(230, 106, 'Q3', { s: 9 }) + t(295, 106, 'max', { s: 9 }) + t(330, 90, 'outlier', { s: 9, c: '#fda4af' });
+    s += ln(120, 24, 230, 24, V.B, 1.6) + ln(120, 20, 120, 28, V.B, 1.6) + ln(230, 20, 230, 28, V.B, 1.6) + t(175, 16, 'IQR = Q3 − Q1 (middle 50%)', { s: 9, c: '#fcd34d' });
+    return { svg: wrap(s, 120), cap: 'The box is the middle half of the data; whiskers reach up to 1.5×IQR; dots beyond that are outliers.' };
+  };
+
+  // ---------- Hub ----------
+  const hub = () => {
+    const steps = [['Define', V.P], ['Query', V.A], ['Clean', V.G], ['Visualize', V.B], ['Act', V.C]];
+    let s = '';
+    steps.forEach(([n, c], i) => { const x = 36 + i * 72; s += `<circle cx="${x}" cy="62" r="25" fill="${c}" opacity=".35" stroke="${c}" stroke-width="1.5"/>` + t(x, 66, n, { s: 9.5, w: 700, c: '#fff' }) + t(x, 106, ['question', 'SQL', 'Python / R', 'BI tools', 'recommend'][i], { s: 8.5, c: '#8d93a6' }); if (i < 4) s += ln(x + 27, 62, x + 45, 62, '#8d93a6', 1.6, '', true); });
+    return { svg: wrap(s, 120), cap: 'The analyst loop: every project cycles through these five steps.' };
+  };
+
+  // ---------- Fallback: concept neighbourhood ----------
+  const neighborhood = node => {
+    const col = CATEGORIES[node.category].color;
+    const nb = Array.from(adjacency.get(node.id) || []).map(id => nodesData.find(n => n.id === id)).filter(Boolean).slice(0, 8);
+    let s = '';
+    nb.forEach((n, i) => {
+      const a = (i / nb.length) * Math.PI * 2 - Math.PI / 2, x = 180 + Math.cos(a) * 128, y = 70 + Math.sin(a) * 50;
+      s += ln(180, 70, x, y, '#434a62', 1.2) + `<circle cx="${x}" cy="${y}" r="7" fill="${CATEGORIES[n.category].color}" opacity=".85"/>` + t(x, y + (y > 70 ? 20 : -12), n.label.length > 16 ? n.label.slice(0, 15) + '…' : n.label, { s: 8.5 });
+    });
+    s += `<circle cx="180" cy="70" r="20" fill="${col}" opacity=".4" stroke="${col}" stroke-width="2"/>` + t(180, 73, node.label.length > 10 ? node.label.slice(0, 9) + '…' : node.label, { s: 8.5, w: 700, c: '#fff' });
+    const lvl = { Beginner: 1, Intermediate: 2, Advanced: 3 }[node.difficulty] || 1;
+    s += [0, 1, 2].map(i => `<circle cx="${318 + i * 12}" cy="14" r="4" fill="${i < lvl ? '#fbbf24' : '#262a38'}"/>`).join('') + t(312, 17, 'level', { a: 'end', s: 8, c: '#8d93a6' });
+    return { svg: wrap(s, 142), cap: 'Concept neighbourhood: tap any dot in “Connected Terms” below to hop to it.' };
+  };
+
+  const VIS = { hub, sql_joins: sqlJoins, sql_groupby: sqlGroup, sql_window: sqlWindow, sql_union: sqlUnion, stat_normal: statNormal, stat_pval: statP, stat_hyp: statP, stat_skew: statSkew, stat_corr: statCorr, stat_errors: statErrors, stat_ci: statCI, stat_ab: statAB, biz_funnel: bizFunnel, biz_cohort: bizCohort, biz_churn: bizChurn, data_star: dataStar, data_etl: dataETL, viz_box: vizBox };
+
+  // ---------- Hook into node selection ----------
+  const origSelect = window.selectNode;
+  window.selectNode = function (node) {
+    origSelect(node);
+    try {
+      const v = (VIS[node.id] ? VIS[node.id]() : neighborhood(node));
+      document.getElementById('visual-box').innerHTML = v.svg;
+      document.getElementById('visual-cap').textContent = v.cap;
+    } catch (e) { console.error(e); }
+  };
+
+  // ---------- Progress dashboard ----------
+  const dash = document.getElementById('dash-modal');
+  const openDash = () => {
+    const keys = Object.keys(CATEGORIES).filter(k => k !== 'Core');
+    const stats = keys.map(k => { const pool = nodesData.filter(n => !n.isHub && n.category === k); const done = pool.filter(n => masteredSet.has(n.id)).length; return { k, total: pool.length, done, pct: pool.length ? Math.round(done / pool.length * 100) : 0 }; });
+    const all = stats.reduce((a, s) => a + s.total, 0), dn = stats.reduce((a, s) => a + s.done, 0), pct = all ? Math.round(dn / all * 100) : 0;
+    const C = 2 * Math.PI * 38;
+    document.getElementById('dash-ring').innerHTML = `<svg viewBox="0 0 100 100" class="w-24 h-24 -rotate-90"><circle cx="50" cy="50" r="38" fill="none" stroke="#262a38" stroke-width="10"/><circle cx="50" cy="50" r="38" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * pct / 100} ${C}"/></svg><div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-xl font-bold text-white">${pct}%</span><span class="text-[10px] text-obsidian-muted">${dn}/${all}</span></div>`;
+    document.getElementById('dash-bars').innerHTML = stats.map(s => `<div><div class="flex justify-between text-[11px] mb-1"><span style="color:${CATEGORIES[s.k].color}" class="font-semibold">${CATEGORIES[s.k].label}</span><span class="text-obsidian-muted">${s.done}/${s.total}</span></div><div class="h-2 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full" style="width:${s.pct}%;background:${CATEGORIES[s.k].color}"></div></div></div>`).join('');
+    const weakest = stats.filter(s => s.done < s.total).sort((a, b) => a.pct - b.pct)[0];
+    const order = { Beginner: 0, Intermediate: 1, Advanced: 2 };
+    const next = weakest ? nodesData.filter(n => !n.isHub && n.category === weakest.k && !masteredSet.has(n.id)).sort((a, b) => order[a.difficulty] - order[b.difficulty]).slice(0, 3) : [];
+    const box = document.getElementById('dash-next'); box.innerHTML = '';
+    if (!next.length) box.innerHTML = '<p class="text-xs text-emerald-300">Everything mastered. Time for mock interviews!</p>';
+    next.forEach(n => { const b = document.createElement('button'); b.className = 'w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white flex justify-between'; b.innerHTML = `<span>${n.label}</span><span class="text-obsidian-muted">${n.difficulty}</span>`; b.onclick = () => { dash.classList.add('hidden'); window.selectNode(n); }; box.appendChild(b); });
+    let prep = 0; try { prep = JSON.parse(localStorage.getItem('obsidian_da_prep_v1') || '[]').length; } catch (e) { }
+    document.getElementById('dash-prep').textContent = `${prep} interview drills practiced`;
+    document.getElementById('dash-weak').textContent = weakest ? `Focus area: ${CATEGORIES[weakest.k].label}` : 'All areas complete';
+    dash.classList.remove('hidden');
+  };
+  document.getElementById('open-dash-btn').addEventListener('click', openDash);
+  document.getElementById('close-dash-btn').addEventListener('click', () => dash.classList.add('hidden'));
+})();
+</script>
+
 </body>
 </html>
