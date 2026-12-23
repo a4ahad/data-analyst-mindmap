@@ -491,15 +491,22 @@
     </div>
   </div>
 
-  <!-- CA / ON Jobs & PR Modal -->
+    <!-- CA / ON Jobs & PR Modal -->
   <div id="jobs-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-panel rounded-2xl border border-sky-500/30 w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="glass-panel rounded-2xl border border-sky-500/30 w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-white">Ontario &amp; Canada Data Jobs • PNP &amp; CEC Radar</h2>
-          <p class="text-[11px] text-obsidian-muted">TEER 1 NOCs: <span class="text-sky-300 font-mono">21211</span> (Data Scientist) • <span class="text-sky-300 font-mono">21223</span> (Data/DB Analyst)</p>
+          <p class="text-[11px] text-obsidian-muted">
+            TEER 1 NOCs: <span class="text-sky-300 font-mono">21223</span> (Data/DB Analysts) •
+            <span class="text-sky-300 font-mono">21211</span> (Data Scientists) •
+            <span id="job-noc-badge" class="text-emerald-300 font-mono">NOC 21223</span>
+          </p>
         </div>
-        <button id="close-jobs-btn" class="p-1.5 rounded-lg text-obsidian-muted hover:text-white hover:bg-white/10">✕</button>
+        <div class="flex items-center gap-2">
+          <button id="job-copy-pitch-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-200">Copy Resume Pitch</button>
+          <button id="close-jobs-btn" class="p-1.5 rounded-lg text-obsidian-muted hover:text-white hover:bg-white/10">✕</button>
+        </div>
       </div>
       <div class="p-4 overflow-y-auto flex-1 space-y-4">
         <div class="bg-[#0c0d13] border border-white/10 rounded-xl p-3.5 space-y-3">
@@ -507,14 +514,21 @@
             <select id="job-region" class="bg-[#13151c] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white">
               <option value="Ontario">Ontario (OINP Focus)</option>
               <option value="Toronto">Toronto / GTA</option>
+              <option value="Halton Region">Halton Region (Oakville/Burlington/Milton)</option>
               <option value="Ottawa">Ottawa / Outside GTA (+OINP pts)</option>
               <option value="Canada">Canada-Wide (CEC Focus)</option>
             </select>
             <select id="job-role" class="bg-[#13151c] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white">
-              <option value="Data Analyst">Data Analyst (NOC 21223)</option>
-              <option value="Data Scientist">Data Scientist (NOC 21211)</option>
-              <option value="Business Intelligence Analyst">BI Analyst (NOC 21223)</option>
-              <option value="Analytics Engineer">Analytics Engineer (SQL/dbt)</option>
+              <option value="Data Analyst" data-noc="21223" data-kw="SQL Python Power BI Tableau">Data Analyst (NOC 21223)</option>
+              <option value="Operations Data Analyst" data-noc="21223" data-kw="SQL Excel KPI SLA automation">Operations &amp; Data Analyst (NOC 21223)</option>
+              <option value="Business Intelligence Analyst" data-noc="21223" data-kw="Power BI DAX Tableau SQL">BI Analyst (NOC 21223)</option>
+              <option value="Data Management Technician" data-noc="21223" data-kw="SQL ETL data governance GIS">Data Management Technician (Municipal)</option>
+              <option value="Analytics Engineer" data-noc="21223" data-kw="SQL dbt PySpark Parquet warehouse">Analytics Engineer (SQL/dbt/PySpark)</option>
+              <option value="Product Analyst" data-noc="21223" data-kw="SQL cohort retention A/B funnel">Product Analyst (Funnel/Retention)</option>
+              <option value="Retail Supply Chain Analyst" data-noc="21223" data-kw="SQL inventory demand forecasting">Retail &amp; Supply Chain Analyst</option>
+              <option value="Telecom Network Analyst" data-noc="21223" data-kw="NOC telemetry SLA SQL Power BI">Telecom &amp; Network Operations Analyst</option>
+              <option value="Financial Risk Analyst" data-noc="21211" data-kw="Python SQL VaR margin modeling">Financial &amp; Risk Data Analyst</option>
+              <option value="Data Scientist" data-noc="21211" data-kw="Python SQL PySpark machine learning">Data Scientist (NOC 21211)</option>
             </select>
             <select id="job-window" class="bg-[#13151c] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white">
               <option value="r86400">Posted: Last 24 Hours</option>
@@ -525,6 +539,7 @@
             <a id="link-jobbank" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-200">Search Canada Job Bank ↗</a>
             <a id="link-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-xs font-semibold text-sky-200">Search LinkedIn (Fresh) ↗</a>
             <a id="link-indeed" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-semibold text-indigo-200">Search Indeed CA ↗</a>
+            <a id="link-municipal" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-xs font-semibold text-teal-200">Google Gov/Municipal ↗</a>
           </div>
         </div>
         <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
@@ -540,10 +555,11 @@
         <div class="bg-[#0c0d13] border border-white/10 rounded-xl p-3.5 space-y-2">
           <div class="text-[11px] uppercase tracking-wider font-semibold text-obsidian-muted">Save Target Opening (Local Tracker)</div>
           <div class="flex flex-wrap gap-2">
-            <input id="job-save-title" type="text" placeholder="Company + Role (e.g. RBC - Sr Data Analyst)" class="flex-1 min-w-[180px] bg-[#13151c] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            <input id="job-save-title" type="text" placeholder="Company + Role (e.g. Halton Region - Data Management Technician)" class="flex-1 min-w-[180px] bg-[#13151c] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white" />
             <select id="job-save-tag" class="bg-[#13151c] border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white">
               <option value="OINP Priority">OINP Priority</option>
               <option value="CEC TEER 1">CEC TEER 1</option>
+              <option value="Municipal / Gov">Municipal / Gov</option>
               <option value="Applied">Applied</option>
             </select>
             <button id="job-save-btn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">Save Lead</button>
@@ -553,6 +569,7 @@
       </div>
     </div>
   </div>
+
 
   <div id="toast" class="fixed bottom-6 right-6 z-[80] glass-panel border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-2 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
     Copied!
@@ -1694,16 +1711,23 @@
       } catch (_) { alert("Invalid JSON backup file."); }
     };
 
-    // CA / ON Jobs Radar
+        // CA / ON Jobs Radar (Expanded Analyst Role Matrix + Resume Pitch)
     let savedJobs = JSON.parse(localStorage.getItem(JOBS_KEY) || "[]");
     const jobsModal = document.getElementById("jobs-modal");
     const regEl = document.getElementById("job-region"), roleJobEl = document.getElementById("job-role"), winEl = document.getElementById("job-window");
     const updateLinks = () => {
-      const r = regEl.value, role = roleJobEl.value, win = winEl.value;
-      const loc = r === "Canada" ? "Canada" : `${r}, Ontario, Canada`;
+      const r = regEl.value;
+      const opt = roleJobEl.selectedOptions[0];
+      const role = roleJobEl.value;
+      const noc = opt?.dataset?.noc || "21223";
+      const kw = opt?.dataset?.kw || "SQL Python";
+      const win = winEl.value;
+      const loc = r === "Canada" ? "Canada" : r === "Halton Region" ? "Oakville, ON" : `${r}, Ontario, Canada`;
+      document.getElementById("job-noc-badge").textContent = `NOC ${noc}`;
       document.getElementById("link-jobbank").href = `https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring=${encodeURIComponent(role)}&locationstring=${encodeURIComponent(r === "Canada" ? "Canada" : r)}`;
-      document.getElementById("link-linkedin").href = `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(role + " SQL Python")}&location=${encodeURIComponent(loc)}&f_TPR=${win}`;
-      document.getElementById("link-indeed").href = `https://ca.indeed.com/jobs?q=${encodeURIComponent(role)}&l=${encodeURIComponent(r === "Canada" ? "Canada" : r + ", ON")}&fromage=${win === "r86400" ? "1" : "7"}`;
+      document.getElementById("link-linkedin").href = `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(`${role} ${kw}`)}&location=${encodeURIComponent(loc)}&f_TPR=${win}`;
+      document.getElementById("link-indeed").href = `https://ca.indeed.com/jobs?q=${encodeURIComponent(`${role} ${kw}`)}&l=${encodeURIComponent(r === "Canada" ? "Canada" : r + ", ON")}&fromage=${win === "r86400" ? "1" : "7"}`;
+      document.getElementById("link-municipal").href = `https://www.google.com/search?q=${encodeURIComponent(`site:.ca "${role}" (${r} OR Ontario) ("SQL" OR "Power BI" OR "Python")`)}`;
     };
     const renderSavedJobs = () => {
       const l = document.getElementById("saved-jobs-list");
@@ -1714,11 +1738,18 @@
     document.getElementById("open-jobs-btn").onclick = () => { updateLinks(); renderSavedJobs(); jobsModal.classList.remove("hidden"); };
     document.getElementById("close-jobs-btn").onclick = () => jobsModal.classList.add("hidden");
     [regEl, roleJobEl, winEl].forEach(el => { el.onchange = updateLinks; });
+    document.getElementById("job-copy-pitch-btn").onclick = () => {
+      const role = roleJobEl.value;
+      const noc = roleJobEl.selectedOptions[0]?.dataset?.noc || "21223";
+      const pitch = `Md Abdul Ahad — ${role} (NOC ${noc}) | M.Sc. Applied Modelling & Quantitative Methods (Trent University). Cut reporting delays 30% & saved 15 hrs/mo with SQL/Python at Arclo Design & Build; drove 10% revenue gain at Future Group; maintaining 99.8% reliability & SLA tracking at Link-On Communications. Stack: SQL, Python, PySpark, Parquet, Power BI, Tableau, Excel. Valid Ontario driver's license.`;
+      copyText(pitch, "Resume pitch copied!");
+    };
     document.getElementById("job-save-btn").onclick = () => {
       const inp = document.getElementById("job-save-title"), title = inp.value.trim(); if (!title) return;
       savedJobs.unshift({ title, tag: document.getElementById("job-save-tag").value });
       localStorage.setItem(JOBS_KEY, JSON.stringify(savedJobs)); inp.value = ""; renderSavedJobs();
     };
+
 
     // Boot
     window.addEventListener("resize", () => {
